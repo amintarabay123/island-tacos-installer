@@ -3668,7 +3668,7 @@ export default function POS() {
               boxShadow: ticketCount > 0 ? "0 2px 16px rgba(255,107,0,0.65)" : "0 2px 14px rgba(124,106,247,0.45)" }}
           >
             <div style={{ position:"absolute", inset:0, background:"linear-gradient(155deg,rgba(255,255,255,0.2) 0%,transparent 55%)", pointerEvents:"none" }} />
-            🎫 <span style={{ position:"relative" }}>{ticketCount > 0 ? `${ticketCount} Held` : "Tickets"}</span>
+            🎫 <span style={{ position:"relative" }}>{ticketCount > 0 ? `${ticketCount} Active Orders` : "Active Orders"}</span>
           </button>
           {/* Desktop: Cash, Receipts, Sold Out, Admin, Reload */}
           <div className="hidden sm:flex items-center gap-2">
@@ -3882,16 +3882,10 @@ export default function POS() {
 
               {/* Payment buttons */}
               <div className="space-y-2">
-                <div className="grid grid-cols-2 gap-2">
-                  <button onClick={handleHold} disabled={submitting}
-                    style={{ height:56, borderRadius:14, background:"rgba(245,158,11,0.12)", border:"1px solid rgba(245,158,11,0.35)", color:"#fbbf24", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit", opacity:submitting?0.5:1 }}>
-                    🎫 Hold
-                  </button>
-                  <button onClick={() => setSplitModal(true)} disabled={submitting || cart.length < 2}
-                    style={{ height:56, borderRadius:14, background:"rgba(255,255,255,0.06)", border:`1px solid ${IL.bord}`, color:IL.tm, fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit", opacity:(submitting||cart.length<2)?0.4:1 }}>
-                    ✂ Split
-                  </button>
-                </div>
+                <button onClick={handleHold} disabled={submitting}
+                  style={{ width:"100%", height:56, borderRadius:14, background:"rgba(245,158,11,0.12)", border:"1px solid rgba(245,158,11,0.35)", color:"#fbbf24", fontSize:14, fontWeight:700, cursor:"pointer", fontFamily:"inherit", opacity:submitting?0.5:1 }}>
+                  🎫 Save Order
+                </button>
                 <button onClick={() => setPaymentModal(true)} disabled={submitting}
                   style={{ width:"100%", height:64, borderRadius:16, background:`linear-gradient(135deg,${IL.or},#ff9500)`, border:"none", color:"#fff", fontWeight:900, fontSize:20, cursor:"pointer", fontFamily:"inherit", boxShadow:"0 6px 24px rgba(255,107,0,0.45)", opacity:submitting?0.5:1 }}>
                   {submitting ? "Processing…" : `Charge ${fmt(total)}`}
