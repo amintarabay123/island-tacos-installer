@@ -61,6 +61,7 @@ export interface MenuItem {
   spicy: boolean;
   vegetarian: boolean;
   openPrice: boolean;
+  hiddenOnline: boolean;
   createdAt: string;
 }
 
@@ -79,6 +80,7 @@ export interface CreateMenuItemBody {
   spicy?: boolean;
   vegetarian?: boolean;
   openPrice?: boolean;
+  hiddenOnline?: boolean;
 }
 
 export interface UpdateMenuItemBody {
@@ -96,6 +98,7 @@ export interface UpdateMenuItemBody {
   spicy?: boolean;
   vegetarian?: boolean;
   openPrice?: boolean;
+  hiddenOnline?: boolean;
 }
 
 export interface OrderItemModifier {

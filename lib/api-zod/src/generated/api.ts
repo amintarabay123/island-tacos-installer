@@ -94,6 +94,7 @@ export const ListMenuItemsResponseItem = zod.object({
   spicy: zod.boolean(),
   vegetarian: zod.boolean(),
   openPrice: zod.boolean(),
+  hiddenOnline: zod.boolean(),
   createdAt: zod.coerce.date(),
 });
 export const ListMenuItemsResponse = zod.array(ListMenuItemsResponseItem);
@@ -113,6 +114,7 @@ export const CreateMenuItemBody = zod.object({
   spicy: zod.boolean().optional(),
   vegetarian: zod.boolean().optional(),
   openPrice: zod.boolean().optional(),
+  hiddenOnline: zod.boolean().optional(),
 });
 
 /**
@@ -135,6 +137,7 @@ export const GetMenuItemResponse = zod.object({
   spicy: zod.boolean(),
   vegetarian: zod.boolean(),
   openPrice: zod.boolean(),
+  hiddenOnline: zod.boolean(),
   createdAt: zod.coerce.date(),
 });
 
@@ -157,6 +160,7 @@ export const UpdateMenuItemBody = zod.object({
   spicy: zod.boolean().optional(),
   vegetarian: zod.boolean().optional(),
   openPrice: zod.boolean().optional(),
+  hiddenOnline: zod.boolean().optional(),
 });
 
 export const UpdateMenuItemResponse = zod.object({
@@ -172,6 +176,7 @@ export const UpdateMenuItemResponse = zod.object({
   spicy: zod.boolean(),
   vegetarian: zod.boolean(),
   openPrice: zod.boolean(),
+  hiddenOnline: zod.boolean(),
   createdAt: zod.coerce.date(),
 });
 

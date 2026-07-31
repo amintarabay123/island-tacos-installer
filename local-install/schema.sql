@@ -247,6 +247,7 @@ ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS popular                BOOLEAN  
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS spicy                  BOOLEAN      NOT NULL DEFAULT false;
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS vegetarian             BOOLEAN      NOT NULL DEFAULT false;
 ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS open_price             BOOLEAN      NOT NULL DEFAULT false;
+ALTER TABLE menu_items ADD COLUMN IF NOT EXISTS hidden_online          BOOLEAN      NOT NULL DEFAULT false;
 -- modifiers
 ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS unavailable_option_ids  TEXT[]       NOT NULL DEFAULT '{}';
 ALTER TABLE modifiers ADD COLUMN IF NOT EXISTS sort_order              INTEGER      NOT NULL DEFAULT 0;
