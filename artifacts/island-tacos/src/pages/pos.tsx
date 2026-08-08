@@ -32,6 +32,8 @@ type Order = {
   amountTendered?: number | null;
   notes?: string | null; createdAt: string; customerPhone?: string | null; customerEmail?: string | null;
   orderType?: string; estimatedReadyAt?: string | null; scheduledPickupAt?: string | null;
+  waReminderSentAt?: string | null;
+  waReminderStatus?: string | null; // "sent" | "delivered" | "failed" | "failed_not_whatsapp"
   items: { id: number; menuItemId: number; menuItemName: string; quantity: number; menuItemPrice: number; subtotal: number; modifierSelections?: CartModifier[] | null; notes?: string | null; alreadyMade?: boolean | null }[];
 };
 
@@ -1276,6 +1278,24 @@ function TicketsDrawer({ onResume, onClose, onPaymentComplete }: {
                   })}
                 </div>
                 {o.notes && <p style={{ color:IL.tm, fontSize:12, fontStyle:"italic", marginBottom:8 }}>"{o.notes}"</p>}
+                {o.status === "ready" && o.waReminderSentAt && (
+                  (o.waReminderStatus === "failed_not_whatsapp" || o.waReminderStatus === "failed") ? (
+                    <div className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2" style={{ background:"rgba(255,69,58,0.18)", border:"1px solid rgba(255,69,58,0.5)" }}>
+                      <span style={{ color:"#ff8a84", fontSize:13, fontWeight:700 }}>
+                        {o.waReminderStatus === "failed_not_whatsapp"
+                          ? "⚠️ No WhatsApp on this number — call customer"
+                          : "⚠️ WhatsApp reminder failed — call customer"}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2" style={{ background:"rgba(255,255,255,0.06)", border:"1px solid rgba(255,255,255,0.12)" }}>
+                      <span style={{ color:IL.tm, fontSize:13, fontWeight:700 }}>
+                        📨 Reminder sent {new Date(o.waReminderSentAt).toLocaleTimeString("en-US", { hour:"numeric", minute:"2-digit", timeZone:"America/Puerto_Rico" })}
+                        {o.waReminderStatus === "delivered" ? " ✓✓" : ""}
+                      </span>
+                    </div>
+                  )
+                )}
                 {o.paymentStatus === "paid" && o.source === "pos" && (
                   <div className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2" style={{ background:"rgba(48,209,88,0.22)", border:"1px solid rgba(48,209,88,0.45)" }}>
                     <span style={{ color:"#6ee7a0", fontSize:13, fontWeight:700 }}>✓ Pre-paid</span>
