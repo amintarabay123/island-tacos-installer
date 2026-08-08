@@ -763,6 +763,8 @@ router.get("/orders/online-sync", async (req, res): Promise<void> => {
       total:             order.total,
       notes:             order.notes,
       createdAt:         order.createdAt,
+      waReminderSentAt:  order.waReminderSentAt,
+      waReminderStatus:  order.waReminderStatus,
     },
     items: (itemsByOrder.get(order.id) ?? []).map((item) => ({
       menuItemId:         item.menuItemId,

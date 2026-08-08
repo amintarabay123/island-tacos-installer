@@ -54,6 +54,8 @@ type Order = {
   total: number;
   createdAt: string;
   scheduledPickupAt?: string | null;
+  waReminderSentAt?: string | null;
+  waReminderStatus?: string | null; // "sent" | "delivered" | "failed" | "failed_not_whatsapp"
   items: OrderItem[];
 };
 
@@ -1129,6 +1131,20 @@ export default function Kitchen() {
                             <div style={{ color:"rgba(255,255,255,0.95)", fontSize:11, fontWeight:900, marginTop:4, textTransform:"uppercase" as const, letterSpacing:".06em" }}>
                               ⚠️ Waiting {uncollectedMins >= 60 ? `${Math.floor(uncollectedMins / 60)}h ${uncollectedMins % 60}m` : `${uncollectedMins}m`} — call customer
                             </div>
+                          )}
+                          {order.status === "ready" && order.waReminderSentAt && (
+                            (order.waReminderStatus === "failed_not_whatsapp" || order.waReminderStatus === "failed") ? (
+                              <div style={{ display:"inline-block", background:"#7f1d1d", color:"#fecaca", fontSize:10.5, fontWeight:800, marginTop:5, padding:"2px 8px", borderRadius:6, letterSpacing:".03em" }}>
+                                {order.waReminderStatus === "failed_not_whatsapp"
+                                  ? "⚠️ No WhatsApp on this number — call customer"
+                                  : "⚠️ WhatsApp reminder failed — call customer"}
+                              </div>
+                            ) : (
+                              <div style={{ display:"inline-block", background:"rgba(0,0,0,0.25)", color:"rgba(255,255,255,0.9)", fontSize:10.5, fontWeight:800, marginTop:5, padding:"2px 8px", borderRadius:6, letterSpacing:".03em" }}>
+                                📨 Reminder sent {new Date(order.waReminderSentAt).toLocaleTimeString([], { hour:"numeric", minute:"2-digit" })}
+                                {order.waReminderStatus === "delivered" ? " ✓✓" : ""}
+                              </div>
+                            )
                           )}
                         </div>
                         <div style={{ position:"relative", display:"flex", alignItems:"flex-start", gap:8, flexShrink:0 }}>

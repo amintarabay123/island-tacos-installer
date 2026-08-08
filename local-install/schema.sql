@@ -232,6 +232,8 @@ ALTER TABLE orders ADD COLUMN IF NOT EXISTS payment_status        TEXT         N
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS order_type            TEXT         NOT NULL DEFAULT 'pickup';
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS amount_tendered       NUMERIC(10,2);
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS wa_reminder_sent_at   TIMESTAMPTZ;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS wa_reminder_msg_id    TEXT;
+ALTER TABLE orders ADD COLUMN IF NOT EXISTS wa_reminder_status    TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS placetopay_request_id INTEGER;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS delivery_address      TEXT;
 ALTER TABLE orders ADD COLUMN IF NOT EXISTS customer_email        TEXT         NOT NULL DEFAULT '';
