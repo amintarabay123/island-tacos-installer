@@ -971,6 +971,12 @@ components:
           type: ["number", "null"]
         notes:
           type: ["string", "null"]
+        discountAmount:
+          type: number
+          minimum: 0
+          description: >-
+            Updated discount for the order (e.g. applied while paying a resumed
+            held ticket). The server recomputes the order total.
 
     MarkOrderItemsMadeBody:
       type: object

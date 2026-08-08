@@ -413,6 +413,8 @@ export const UpdateOrderStatusParams = zod.object({
   id: zod.coerce.number(),
 });
 
+export const updateOrderStatusBodyDiscountAmountMin = 0;
+
 export const UpdateOrderStatusBody = zod.object({
   status: zod
     .enum([
@@ -433,6 +435,13 @@ export const UpdateOrderStatusBody = zod.object({
     .optional(),
   amountTendered: zod.number().nullish(),
   notes: zod.string().nullish(),
+  discountAmount: zod
+    .number()
+    .min(updateOrderStatusBodyDiscountAmountMin)
+    .optional()
+    .describe(
+      "Updated discount for the order (e.g. applied while paying a resumed held ticket). The server recomputes the order total.",
+    ),
 });
 
 export const UpdateOrderStatusResponse = zod.object({

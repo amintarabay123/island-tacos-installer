@@ -890,6 +890,30 @@ router.patch("/orders/:id", requireStaffAuth, async (req, res): Promise<void> =>
   if (parsed.data.amountTendered !== undefined) {
     updates.amountTendered = parsed.data.amountTendered != null ? String(parsed.data.amountTendered) : null;
   }
+  // Discount applied/changed on an existing order (e.g. while paying a resumed
+  // held ticket — the POS PATCH-in-place path). Recompute the total server-side
+  // from the stored subtotal/tax/deliveryFee so the two never drift apart.
+  if (parsed.data.discountAmount !== undefined) {
+    const [current] = await db
+      .select({
+        subtotal: ordersTable.subtotal,
+        tax: ordersTable.tax,
+        deliveryFee: ordersTable.deliveryFee,
+      })
+      .from(ordersTable)
+      .where(eq(ordersTable.id, params.data.id));
+    if (!current) {
+      res.status(404).json({ error: "Order not found" });
+      return;
+    }
+    const discount = Math.max(0, parsed.data.discountAmount);
+    const newTotal = Math.max(
+      0,
+      parseFloat(current.subtotal) - discount + parseFloat(current.tax) + parseFloat(current.deliveryFee),
+    );
+    updates.discountAmount = discount.toFixed(2);
+    updates.total = newTotal.toFixed(2);
+  }
   // Auto-mark as paid when completed from POS (not from KDS clear)
   if (parsed.data.status === "completed" && !parsed.data.paymentStatus && !parsed.data.kdsCleared) {
     updates.paymentStatus = "paid";

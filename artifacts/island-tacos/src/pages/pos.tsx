@@ -3296,8 +3296,10 @@ export default function POS() {
 
       if (noNewItems) {
         // Unchanged resumed ticket — patch the existing order in-place so it stays on KDS.
+        // Always send the current discount: it may have been applied, changed, or
+        // removed while the ticket was resumed, and the PATCH path is the only save.
         const notes = (overrideNote ?? orderNotes) || undefined;
-        const patchBody: Record<string, unknown> = { ...(notes ? { notes } : {}) };
+        const patchBody: Record<string, unknown> = { discountAmount: discount, ...(notes ? { notes } : {}) };
         if (paymentStatus === "paid") {
           patchBody.actualPaymentMethod = method;
           patchBody.paymentStatus = "paid";
@@ -3342,9 +3344,11 @@ export default function POS() {
           const errData = await addR.json().catch(() => ({})) as { error?: string };
           throw new Error(errData.error ?? `Failed to add items (${addR.status})`);
         }
-        // PATCH payment / hold state on the same order
+        // PATCH payment / hold state on the same order (discount may have been
+        // applied/changed while resumed — the server recomputes the total, and
+        // add-items has already updated the subtotal at this point)
         const notes = (overrideNote ?? orderNotes) || undefined;
-        const patchBody: Record<string, unknown> = { ...(notes ? { notes } : {}) };
+        const patchBody: Record<string, unknown> = { discountAmount: discount, ...(notes ? { notes } : {}) };
         if (paymentStatus === "paid") {
           patchBody.actualPaymentMethod = method;
           patchBody.paymentStatus = "paid";
