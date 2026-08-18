@@ -47,3 +47,9 @@ Cedar-api's dev script runs `node ./dist/index.mjs` (pre-built). Changes to `src
 ## Self-seed env vars
 
 `STORE_NAME`, `STORE_PHONE`, `STORE_EMAIL`, `STORE_ADDRESS`, `STORE_TIMEZONE` in `[services.env]` let the self-heal logic create a valid row if the DB is empty. Without them, self-seed creates "My Restaurant" with empty fields.
+
+## Pushing to the cedar branch (`replit/cedar-cafe-tenant`)
+
+The branch has its own Cedar-Replit-specific commits (serve at `/`, hardcoded `/cedar-api` API prefixes, start-prod.sh, island artifacts removed). **Never force-push main-line HEAD over it** — merge into it instead, keeping the branch's `/cedar-api/api/...` fetch prefixes when resolving conflicts in cedar files.
+
+Direct `git push` may fail: the `GITHUB_TOKEN` secret can go stale, and the GitHub connection withholds raw credentials from the sandbox (settings = {}). Working path: `conn.proxyFetch` against the GitHub Git Data API (create blobs → tree with base_tree → commit with parent = remote tip → PATCH the ref). Local merge commits can't be a parent (SHA doesn't exist remotely) — create a single squashed commit on top of the remote tip. Also: a stale `.git/refs/remotes/origin/replit/cedar-cafe-tenant.lock` file can block fetching the branch; delete it.
