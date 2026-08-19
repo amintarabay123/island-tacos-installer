@@ -25,12 +25,32 @@ async function checkAndSendReminders(): Promise<void> {
           ne(ordersTable.customerPhone, ""),
           isNull(ordersTable.waReminderSentAt),
           lt(ordersTable.updatedAt, minAge),  // ready for at least 60 min
-          gt(ordersTable.updatedAt, maxAge),  // but not older than 48 h
+          // Keep the upper bound tied to creation time. `updatedAt` can change
+          // during sync and make an old order look recent again.
+          gt(ordersTable.createdAt, maxAge),
         )
       );
 
     let sent = 0;
     for (const order of staleOrders) {
+      // Claim before sending so concurrent autoscale instances cannot both
+      // select and message the same order.
+      const claimTime = new Date();
+      const [claimed] = await db
+        .update(ordersTable)
+        .set({ waReminderSentAt: claimTime, updatedAt: order.updatedAt })
+        .where(
+          and(
+            eq(ordersTable.id, order.id),
+            eq(ordersTable.status, "ready"),
+            eq(ordersTable.paymentStatus, "pending"),
+            isNull(ordersTable.waReminderSentAt),
+            eq(ordersTable.updatedAt, order.updatedAt),
+          )
+        )
+        .returning({ id: ordersTable.id });
+      if (!claimed) continue;
+
       logger.info({ orderId: order.id, code: order.confirmationCode }, "[reminders] sending pickup reminder");
 
       const ok = await sendOrderReminderWhatsApp(order).catch((err) => {
@@ -39,15 +59,31 @@ async function checkAndSendReminders(): Promise<void> {
       });
 
       if (ok) {
-        // Only stamp after confirmed delivery — failed sends remain un-stamped for retry
+        // Touch updatedAt only after Meta accepts the send.
         await db
           .update(ordersTable)
-          .set({ waReminderSentAt: new Date() })
+          .set({ waReminderSentAt: claimTime })
           .where(eq(ordersTable.id, order.id));
         sent++;
       } else {
-        logger.warn({ orderId: order.id, code: order.confirmationCode },
-          "[reminders] send failed — will retry next poll");
+        // Release the claim so a genuine transient Meta failure can retry.
+        const [released] = await db
+          .update(ordersTable)
+          .set({ waReminderSentAt: null, updatedAt: order.updatedAt })
+          .where(
+            and(
+              eq(ordersTable.id, order.id),
+              eq(ordersTable.waReminderSentAt, claimTime),
+              eq(ordersTable.updatedAt, order.updatedAt),
+            )
+          )
+          .returning({ id: ordersTable.id });
+        logger.warn(
+          { orderId: order.id, code: order.confirmationCode, claimReleased: !!released },
+          released
+            ? "[reminders] send failed — will retry next poll"
+            : "[reminders] send failed after order changed — reminder claim retained",
+        );
       }
     }
 
@@ -60,6 +96,14 @@ async function checkAndSendReminders(): Promise<void> {
 }
 
 export function startOrderReminderJob(): void {
+  if (process.env.SYNC_TARGET_URL) {
+    logger.info("[reminders] pickup reminder job disabled in local sync mode (cloud-owned)");
+    return;
+  }
+
+  // At-most-once is intentional across process crashes. Retrying an ambiguous
+  // send can duplicate the customer's reminder.
+
   // Run once shortly after startup, then every 10 minutes
   setTimeout(() => {
     checkAndSendReminders();
