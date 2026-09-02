@@ -2,7 +2,11 @@ import { Router, type IRouter } from "express";
 import { eq, sql, inArray } from "drizzle-orm";
 import { proxyImageUrl, prewarmImageCache } from "./image-proxy";
 import { db, menuCategoriesTable, menuItemsTable, modifiersTable, orderItemsTable } from "@workspace/db";
-import { pushSoldOutItemToCloud, pushSoldOutModifierOptionToCloud } from "../lib/online-orders-sync";
+import {
+  pushHiddenOnlineToCloud,
+  pushSoldOutItemToCloud,
+  pushSoldOutModifierOptionToCloud,
+} from "../lib/online-orders-sync";
 import { isStaffAuthenticated } from "./auth";
 import {
   CreateMenuCategoryBody,
@@ -427,6 +431,9 @@ router.patch("/menu/items/:id", async (req, res): Promise<void> => {
   if (!item) {
     res.status(404).json({ error: "Item not found" });
     return;
+  }
+  if (parsed.data.hiddenOnline !== undefined) {
+    pushHiddenOnlineToCloud(item.id, parsed.data.hiddenOnline);
   }
   res.json({ ...item, price: parseFloat(item.price as unknown as string) });
 });

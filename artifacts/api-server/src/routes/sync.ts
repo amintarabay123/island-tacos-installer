@@ -56,6 +56,34 @@ router.post("/sync/soldout/item/:id", async (req, res): Promise<void> => {
   res.json({ ok: true });
 });
 
+// ── PATCH /sync/menu/item/:id/visibility ──────────────────────────────────────
+// Called by the local server when an item's online-menu visibility changes.
+// Protected by X-Sync-Secret header and updates only hidden_online.
+router.patch("/sync/menu/item/:id/visibility", async (req, res): Promise<void> => {
+  if (!checkSyncSecret(req, res)) return;
+  const rawId = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
+  const id = Number(rawId);
+  const { hiddenOnline } = req.body as { hiddenOnline?: unknown };
+  if (!Number.isInteger(id) || id <= 0) {
+    res.status(400).json({ error: "Invalid id" });
+    return;
+  }
+  if (typeof hiddenOnline !== "boolean") {
+    res.status(400).json({ error: "hiddenOnline (bool) required" });
+    return;
+  }
+  const [updated] = await db
+    .update(menuItemsTable)
+    .set({ hiddenOnline })
+    .where(eq(menuItemsTable.id, id))
+    .returning({ id: menuItemsTable.id, hiddenOnline: menuItemsTable.hiddenOnline });
+  if (!updated) {
+    res.status(404).json({ error: "Item not found" });
+    return;
+  }
+  res.json({ ok: true });
+});
+
 // ── POST /sync/soldout/modifier-option ────────────────────────────────────────
 // Called by local server when a modifier option is 86'd or restored.
 // Protected by X-Sync-Secret header.

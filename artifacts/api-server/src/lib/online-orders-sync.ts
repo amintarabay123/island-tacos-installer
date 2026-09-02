@@ -57,6 +57,35 @@ export function pushSoldOutModifierOptionToCloud(modifierId: number, optionId: s
   }).catch((err) => logger.warn({ err }, "Sold-out modifier push to cloud failed"));
 }
 
+/**
+ * Push only an item's online-menu visibility to the cloud storefront.
+ * This intentionally avoids sending the full local menu, which could overwrite
+ * newer cloud-side menu changes.
+ */
+export function pushHiddenOnlineToCloud(itemId: number, hiddenOnline: boolean): void {
+  const cloudUrl = process.env.SYNC_TARGET_URL?.replace(/\/$/, "");
+  const syncSecret = process.env.SYNC_SECRET;
+  if (!cloudUrl || !syncSecret) return;
+
+  fetch(`${cloudUrl}/api/sync/menu/item/${itemId}/visibility`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", "X-Sync-Secret": syncSecret },
+    body: JSON.stringify({ hiddenOnline }),
+    signal: AbortSignal.timeout(10_000),
+  })
+    .then((response) => {
+      if (!response.ok) {
+        logger.warn(
+          { itemId, hiddenOnline, statusCode: response.status },
+          "Online visibility push to cloud rejected",
+        );
+      }
+    })
+    .catch((err) => {
+      logger.warn({ err, itemId, hiddenOnline }, "Online visibility push to cloud failed");
+    });
+}
+
 export function pushStatusToCloud(
   confirmationCode: string,
   updates: {

@@ -23,3 +23,4 @@
 - [api-server dev runs a prebuilt bundle](api-server-dev-bundle.md) — dev script runs dist/index.mjs, NOT source; source edits need `run build` + restart to appear locally (a restart alone reloads stale code).
 - [Express guards must be case-insensitive](express-case-insensitive-guards.md) — regex auth guards need /i or /Admin/... bypasses them; also gate sensitive routes directly.
 - [POS order fetches must be bounded](pos-order-fetch-bounds.md) — never call GET /api/orders unbounded from clients; use activeOnly=true or limit, or the Sunmi POS freezes as history grows.
+- [Online menu visibility ownership](online-menu-visibility-ownership.md) — mini PC owns hiddenOnline; push that field alone to cloud and never replace the full menu for a toggle.
