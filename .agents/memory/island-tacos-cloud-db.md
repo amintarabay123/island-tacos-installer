@@ -1,12 +1,12 @@
 ---
-name: Island Tacos cloud DB is always empty
-description: The Replit cloud Postgres for Island Tacos has no menu data — that lives on the mini PC only.
+name: Island Tacos production menu diagnosis
+description: Do not confuse an empty development database with the live storefront database.
 ---
 
 ## Rule
 
-The cloud Replit PostgreSQL database for Island Tacos always has 0 rows in `menu_items` and `menu_categories`. This is normal and expected — not a bug.
+Never assume the live Island Tacos cloud database is empty or schema-only. Check the production database and anonymous live API separately from development and the mini PC.
 
-**Why:** Real menu data was imported via Loyverse sync and lives only on the mini PC's local Postgres. The cloud database is a schema-only shell used for running the API server in the cloud (order tracking, admin sync, etc.). No sync runs menu data to the cloud.
+**Why:** The older “cloud is always empty” assumption was disproved by production checks on 2026-09-17. A blank storefront during that investigation was a database endpoint failure, not missing menu data. Treating it as an empty database could prompt an unsafe menu replacement.
 
-**How to apply:** If the user asks "why is the menu empty in the preview?" — the answer is always this. Do not investigate further or suggest fixes. The preview will always show an empty menu because the cloud DB has no items.
+**How to apply:** Inspect live API status codes and production logs before considering data restoration. Distinguish a failed menu request from a successful empty response; never seed or replace the production menu merely because the storefront looks empty.
