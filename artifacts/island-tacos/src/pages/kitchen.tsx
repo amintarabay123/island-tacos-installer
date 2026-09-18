@@ -1040,11 +1040,15 @@ export default function Kitchen() {
                       item => isKdsItem(item) && !(hiddenItemIds && hiddenItemIds.has(item.id))
                     );
                     const totalQty = visibleItems.reduce((s, i) => s + i.quantity, 0);
-                    const scheduledStr = order.scheduledPickupAt ? (() => {
+                    const scheduledNotice = order.scheduledPickupAt ? (() => {
+                      const pickupTime = new Date(order.scheduledPickupAt).toLocaleTimeString("en-US", {
+                        hour: "numeric", minute: "2-digit", timeZone: "America/Puerto_Rico",
+                      });
                       const msUntil = new Date(order.scheduledPickupAt).getTime() - now;
-                      if (msUntil <= 0) return null;
+                      if (msUntil <= 0) return `SCHEDULED PICKUP ${pickupTime}`;
                       const mins = Math.floor(msUntil / 60000);
-                      return mins < 60 ? `${mins}m` : `${Math.floor(mins / 60)}h ${mins % 60}m`;
+                      const countdown = mins < 60 ? `${mins}M` : `${Math.floor(mins / 60)}H ${mins % 60}M`;
+                      return `SCHEDULED PICKUP ${pickupTime} · ${countdown}`;
                     })() : null;
                     return (
                       <div key={order.id} style={{ background: isAlert ? "rgba(255,69,58,0.1)" : IL.card, borderRadius:16, overflow:"hidden", boxShadow:cardGlow }} className={isAlert ? "animate-pulse" : ""}>
@@ -1060,9 +1064,9 @@ export default function Kitchen() {
                               <span style={{ fontSize:11, fontWeight:700, background:"rgba(255,255,255,0.08)", color:IL.tm, padding:"2px 8px", borderRadius:20 }} className="shrink-0">
                                 {totalQty} item{totalQty !== 1 ? "s" : ""}
                               </span>
-                              {scheduledStr && (
-                                <span style={{ fontSize:11, fontWeight:800, background:"rgba(139,92,246,0.25)", color:"#c4b5fd", border:"1px solid rgba(139,92,246,0.4)", padding:"2px 8px", borderRadius:20 }} className="shrink-0">
-                                  ⏰ {scheduledStr}
+                              {scheduledNotice && (
+                                <span style={{ fontSize:11, fontWeight:900, textTransform:"uppercase", background:"rgba(139,92,246,0.25)", color:"#c4b5fd", border:"1px solid rgba(139,92,246,0.4)", padding:"2px 8px", borderRadius:20 }} className="shrink-0">
+                                  ⏰ {scheduledNotice}
                                 </span>
                               )}
                               {order.notes && (
@@ -1117,7 +1121,7 @@ export default function Kitchen() {
                             const timeStr = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", timeZone: "America/Puerto_Rico" });
                             return (
                               <div style={{ display:"inline-flex", alignItems:"center", gap:4, marginTop:4, padding:"2px 8px", borderRadius:6, background:"rgba(139,92,246,0.4)" }}>
-                                <span style={{ color:"#e9d5ff", fontSize:11, fontWeight:700 }}>⏰ Scheduled {timeStr}</span>
+                                <span style={{ color:"#e9d5ff", fontSize:11, fontWeight:900, textTransform:"uppercase" }}>⏰ SCHEDULED PICKUP {timeStr}</span>
                               </div>
                             );
                           })()}

@@ -1,6 +1,7 @@
 import { db, ordersTable, orderItemsTable, paymentEventsTable } from "@workspace/db";
 import { eq, gte } from "drizzle-orm";
 import { logger } from "./logger";
+import { getExistingOrderCloudUpdates } from "./online-orders-sync-policy";
 
 const POLL_INTERVAL_MS = 5_000;
 const FETCH_TIMEOUT_MS = 30_000;
@@ -126,13 +127,20 @@ export function startOnlineOrdersSync(): void {
 
         // Check if order already exists locally
         const existing = await db
-          .select({ id: ordersTable.id, paymentStatus: ordersTable.paymentStatus, status: ordersTable.status })
+          .select({
+            id: ordersTable.id,
+            paymentStatus: ordersTable.paymentStatus,
+            status: ordersTable.status,
+            scheduledPickupAt: ordersTable.scheduledPickupAt,
+          })
           .from(ordersTable)
           .where(eq(ordersTable.confirmationCode, code))
           .limit(1);
 
         if (existing.length > 0) {
-          // Order exists — sync ONLY paymentStatus from cloud → local.
+          // Existing orders only receive cloud-owned payment fields and the
+          // customer-selected pickup schedule. Staff-owned status and ready-time
+          // estimates must never be pulled back from cloud.
           //
           // This is the critical path for PlaceToPay: the order arrives locally as
           // paymentStatus=pending, then the cloud poller marks it paid — without this
@@ -146,13 +154,11 @@ export function startOnlineOrdersSync(): void {
           // order silently vanish from the KDS (KDS hides "pending"). That was the
           // intermittent "accepted order not reaching the KDS" bug.
           const local = existing[0];
-          const cloudPaymentStatus = (order.paymentStatus as string) ?? "pending";
-          if (local.paymentStatus !== cloudPaymentStatus) {
+          const cloudOwnedUpdates = getExistingOrderCloudUpdates(local, order);
+          if (Object.keys(cloudOwnedUpdates).length > 0) {
             await db
               .update(ordersTable)
-              .set({
-                paymentStatus: cloudPaymentStatus as "pending" | "paid" | "failed" | "refunded",
-              })
+              .set(cloudOwnedUpdates)
               .where(eq(ordersTable.confirmationCode, code));
             imported++; // count as a meaningful sync event
           }
@@ -180,6 +186,10 @@ export function startOnlineOrdersSync(): void {
             total:             order.total             as string,
             notes:             (order.notes            as string | null) ?? null,
             createdAt:         new Date(order.createdAt as string),
+            scheduledPickupAt: order.scheduledPickupAt ? new Date(order.scheduledPickupAt as string) : null,
+            // Initial import may use the cloud estimate. Subsequent syncs never
+            // update this staff-owned field.
+            estimatedReadyAt:  order.estimatedReadyAt ? new Date(order.estimatedReadyAt as string) : null,
           })
           .returning({ id: ordersTable.id });
 

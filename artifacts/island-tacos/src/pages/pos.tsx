@@ -4086,6 +4086,11 @@ export default function POS() {
                     <div style={{ fontSize:24, fontWeight:900, color:IL.tp, letterSpacing:"-0.04em" }}>{order.confirmationCode}</div>
                     <div style={{ color:IL.tm, fontWeight:600, marginTop:2 }}>{order.customerName}</div>
                     {order.customerPhone && <div style={{ color:IL.mu, fontSize:13 }}>{order.customerPhone}</div>}
+                    {order.scheduledPickupAt && (
+                      <div style={{ color:"#c4b5fd", fontSize:14, fontWeight:800, marginTop:7 }}>
+                        Scheduled pickup: {new Date(order.scheduledPickupAt).toLocaleTimeString("en-US", { hour:"numeric", minute:"2-digit", timeZone:"America/Puerto_Rico" })}
+                      </div>
+                    )}
                   </div>
                   <div style={{ textAlign:"right" }}>
                     <div style={{ color:IL.or, fontWeight:800, fontSize:18 }}>${subtotal.toFixed(2)}</div>

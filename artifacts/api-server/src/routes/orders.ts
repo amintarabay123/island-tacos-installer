@@ -763,6 +763,10 @@ router.get("/orders/online-sync", async (req, res): Promise<void> => {
       total:             order.total,
       notes:             order.notes,
       createdAt:         order.createdAt,
+      scheduledPickupAt: order.scheduledPickupAt,
+      // Used only when the order is first imported locally. Existing orders keep
+      // the staff-adjusted local estimate.
+      estimatedReadyAt:  order.estimatedReadyAt,
       waReminderSentAt:  order.waReminderSentAt,
       waReminderStatus:  order.waReminderStatus,
     },

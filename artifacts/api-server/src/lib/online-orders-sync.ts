@@ -1,6 +1,7 @@
 import { db, ordersTable, orderItemsTable, paymentEventsTable } from "@workspace/db";
 import { eq, gte } from "drizzle-orm";
 import { logger } from "./logger";
+import { getExistingOrderCloudUpdates } from "./online-orders-sync-policy";
 
 const POLL_INTERVAL_MS = 5_000;
 const FETCH_TIMEOUT_MS = 30_000;
@@ -159,6 +160,7 @@ export function startOnlineOrdersSync(): void {
             id: ordersTable.id,
             paymentStatus: ordersTable.paymentStatus,
             status: ordersTable.status,
+            scheduledPickupAt: ordersTable.scheduledPickupAt,
             waReminderSentAt: ordersTable.waReminderSentAt,
             waReminderStatus: ordersTable.waReminderStatus,
           })
@@ -167,7 +169,8 @@ export function startOnlineOrdersSync(): void {
           .limit(1);
 
         if (existing.length > 0) {
-          // Order exists — sync ONLY paymentStatus from cloud → local.
+          // Order exists — sync cloud-owned payment/reminder fields plus the
+          // customer-selected scheduled pickup time from cloud → local.
           //
           // This is the critical path for PlaceToPay: the order arrives locally as
           // paymentStatus=pending, then the cloud poller marks it paid — without this
@@ -181,21 +184,21 @@ export function startOnlineOrdersSync(): void {
           // order silently vanish from the KDS (KDS hides "pending"). That was the
           // intermittent "accepted order not reaching the KDS" bug.
           const local = existing[0];
-          const cloudPaymentStatus = (order.paymentStatus as string) ?? "pending";
+          const cloudOwnedUpdates = getExistingOrderCloudUpdates(local, order);
           // Reminder fields are cloud-owned (the reminder job + Meta status
           // webhook only run in the cloud), so always mirror them down like
           // paymentStatus — never the other way around.
           const cloudReminderSentAt = order.waReminderSentAt ? new Date(order.waReminderSentAt as string) : null;
           const cloudReminderStatus = (order.waReminderStatus as string | null) ?? null;
           if (
-            local.paymentStatus !== cloudPaymentStatus ||
+            Object.keys(cloudOwnedUpdates).length > 0 ||
             local.waReminderStatus !== cloudReminderStatus ||
             (local.waReminderSentAt?.getTime() ?? null) !== (cloudReminderSentAt?.getTime() ?? null)
           ) {
             await db
               .update(ordersTable)
               .set({
-                paymentStatus: cloudPaymentStatus as "pending" | "paid" | "failed" | "refunded",
+                ...cloudOwnedUpdates,
                 waReminderSentAt: cloudReminderSentAt,
                 waReminderStatus: cloudReminderStatus,
               })
@@ -226,6 +229,8 @@ export function startOnlineOrdersSync(): void {
             total:             order.total             as string,
             notes:             (order.notes            as string | null) ?? null,
             createdAt:         new Date(order.createdAt as string),
+            scheduledPickupAt: order.scheduledPickupAt ? new Date(order.scheduledPickupAt as string) : null,
+            estimatedReadyAt:  order.estimatedReadyAt ? new Date(order.estimatedReadyAt as string) : null,
             waReminderSentAt:  order.waReminderSentAt ? new Date(order.waReminderSentAt as string) : null,
             waReminderStatus:  (order.waReminderStatus as string | null) ?? null,
           })
