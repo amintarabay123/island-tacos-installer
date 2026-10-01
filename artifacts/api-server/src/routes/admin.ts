@@ -150,9 +150,11 @@ router.get("/admin/recent-orders", async (req, res): Promise<void> => {
       return {
         ...order,
         subtotal: parseFloat(order.subtotal as unknown as string),
+        discountAmount: parseFloat((order.discountAmount ?? "0") as unknown as string),
         tax: parseFloat(order.tax as unknown as string),
         deliveryFee: parseFloat(order.deliveryFee as unknown as string),
         total: parseFloat(order.total as unknown as string),
+        amountTendered: order.amountTendered != null ? parseFloat(order.amountTendered as unknown as string) : null,
         items: items.map((i) => ({
           ...i,
           menuItemPrice: parseFloat(i.menuItemPrice as unknown as string),

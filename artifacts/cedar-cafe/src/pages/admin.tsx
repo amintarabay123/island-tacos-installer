@@ -53,6 +53,14 @@ const CHART_TOOLTIP_STYLE = {
 // ── Helpers ────────────────────────────────────────────────────────────────────
 type DatePreset = "today" | "yesterday" | "last7" | "custom";
 
+// Older recent-orders responses may contain database decimal strings.
+function historyMoney(value: unknown): number | null {
+  if (value == null) return null;
+  if (typeof value !== "number" && (typeof value !== "string" || value.trim() === "")) return NaN;
+  const amount = Number(value);
+  return Number.isFinite(amount) ? amount : NaN;
+}
+
 function toBVIDateStr(date: Date): string {
   const bvi = new Date(date.getTime() - 4 * 60 * 60 * 1000);
   return bvi.toISOString().slice(0, 10);
@@ -1231,7 +1239,12 @@ export default function Admin() {
     {historyOrder && (() => {
       const o = historyOrder;
       const subtotal = (o.items ?? []).reduce((s, i) => s + i.menuItemPrice * i.quantity, 0);
-      const discount = o.discountAmount ?? 0;
+      const discount = historyMoney(o.discountAmount);
+      const tendered = historyMoney(o.amountTendered);
+      const total = historyMoney(o.total);
+      const moneyError = total == null || !Number.isFinite(total) || !Number.isFinite(subtotal)
+        || (discount != null && !Number.isFinite(discount))
+        || (tendered != null && !Number.isFinite(tendered));
       const dt = new Date(o.createdAt);
       return (
         <div
@@ -1302,8 +1315,11 @@ export default function Admin() {
 
               {/* Totals */}
               <div style={{ borderTop: `1px solid ${BORD}`, paddingTop: 16 }}>
+                {moneyError ? (
+                  <p role="alert" data-testid="error-history-money" style={{ color: "#f87171", fontSize: 13 }}>Unable to display totals: this order contains an invalid money amount.</p>
+                ) : (
                 <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
-                  {discount > 0 && (
+                  {discount != null && discount > 0 && (
                     <>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: TM }}>
                         <span>Subtotal</span><span>${subtotal.toFixed(2)}</span>
@@ -1314,19 +1330,20 @@ export default function Admin() {
                     </>
                   )}
                   <div style={{ display: "flex", justifyContent: "space-between", fontSize: 17, fontWeight: 900, color: TP }}>
-                    <span>Total</span><span>${o.total.toFixed(2)}</span>
+                    <span>Total</span><span>${total!.toFixed(2)}</span>
                   </div>
-                  {o.amountTendered != null && o.amountTendered > 0 && (
+                  {tendered != null && tendered > 0 && (
                     <>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: TM }}>
-                        <span>Tendered</span><span>${o.amountTendered.toFixed(2)}</span>
+                        <span>Tendered</span><span>${tendered.toFixed(2)}</span>
                       </div>
                       <div style={{ display: "flex", justifyContent: "space-between", fontSize: 13, color: "#3d8f6a" }}>
-                        <span>Change</span><span>${(o.amountTendered - o.total).toFixed(2)}</span>
+                        <span>Change</span><span>${(tendered - total!).toFixed(2)}</span>
                       </div>
                     </>
                   )}
                 </div>
+                )}
               </div>
 
               {/* Payment */}
