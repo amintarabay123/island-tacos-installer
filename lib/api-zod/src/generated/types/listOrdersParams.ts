@@ -7,11 +7,16 @@
  */
 import type { ListOrdersActiveOnly } from "./listOrdersActiveOnly";
 import type { ListOrdersKdsCleared } from "./listOrdersKdsCleared";
+import type { ListOrdersKitchenOnly } from "./listOrdersKitchenOnly";
 import type { ListOrdersStatus } from "./listOrdersStatus";
 
 export type ListOrdersParams = {
   status?: ListOrdersStatus;
   kdsCleared?: ListOrdersKdsCleared;
+  /**
+   * Only uncleared kitchen orders newer than 24 hours, excluding pending and cancelled orders. Completed tickets remain eligible.
+   */
+  kitchenOnly?: ListOrdersKitchenOnly;
   activeOnly?: ListOrdersActiveOnly;
   limit?: number;
 };

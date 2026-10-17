@@ -456,6 +456,10 @@ export type ListMenuItemsParams = {
 export type ListOrdersParams = {
   status?: ListOrdersStatus;
   kdsCleared?: ListOrdersKdsCleared;
+  /**
+   * Only uncleared kitchen orders newer than 24 hours, excluding pending and cancelled orders. Completed tickets remain eligible.
+   */
+  kitchenOnly?: ListOrdersKitchenOnly;
   activeOnly?: ListOrdersActiveOnly;
   limit?: number;
 };
@@ -476,6 +480,14 @@ export type ListOrdersKdsCleared =
   (typeof ListOrdersKdsCleared)[keyof typeof ListOrdersKdsCleared];
 
 export const ListOrdersKdsCleared = {
+  true: "true",
+  false: "false",
+} as const;
+
+export type ListOrdersKitchenOnly =
+  (typeof ListOrdersKitchenOnly)[keyof typeof ListOrdersKitchenOnly];
+
+export const ListOrdersKitchenOnly = {
   true: "true",
   false: "false",
 } as const;

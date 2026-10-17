@@ -11,4 +11,10 @@ description: Monitor auto-repair on the mini PC must target only the API app, ne
 
 **Related rule (memory limit):** `max_memory_restart` for the monitor must be well above Node 24's idle RSS (~64–80MB). 64M caused PM2 to memory-kill a healthy monitor every ~1 min (July 2026 boot-loop: repeating "Monitor process started" events with green statuses). Now 256M. Same trap applies to any small helper process under PM2.
 
+**Related rule (restart coordination):** A transient PM2 `stopped` status is not proof of an application crash. Check the PM2 daemon log before diagnosing it; the watchdog can intervene during PM2's own memory-triggered restart.
+
+**Why:** Shop logs reviewed on 2026-10-17 explicitly showed repeated API memory-limit restarts followed by a second restart a few seconds later, coinciding with watchdog repairs. The memory trigger was confirmed; the second restart was consistent with competing repair mechanisms, not proof of a separate crash.
+
+**How to apply:** Distinguish the restart trigger from the reason memory grows. Investigate memory usage and coordinate recovery grace periods rather than blindly increasing memory limits or treating every recovery event as a root-cause fix.
+
 **Related rule (offline resilience):** frontends must never load fonts (or any render-blocking resource) from external CDNs — a Google Fonts link caused a blank white screen on the mini PC when shop internet was down. Fonts are self-hosted woff2 in each app's `src/fonts/` with `@font-face` in CSS (Vite rebases relative urls per base path; don't use %BASE_URL% in index.html — it doesn't get a trailing slash for sub-path apps like /cedar).

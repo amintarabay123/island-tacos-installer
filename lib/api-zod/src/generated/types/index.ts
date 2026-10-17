@@ -29,6 +29,7 @@ export * from "./initiatePaymentBodyPaymentMethod";
 export * from "./listMenuItemsParams";
 export * from "./listOrdersActiveOnly";
 export * from "./listOrdersKdsCleared";
+export * from "./listOrdersKitchenOnly";
 export * from "./listOrdersParams";
 export * from "./listOrdersStatus";
 export * from "./markOrderItemsMadeBody";

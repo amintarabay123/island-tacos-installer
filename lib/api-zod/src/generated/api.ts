@@ -202,6 +202,12 @@ export const ListOrdersQueryParams = zod.object({
     ])
     .optional(),
   kdsCleared: zod.enum(["true", "false"]).optional(),
+  kitchenOnly: zod
+    .enum(["true", "false"])
+    .optional()
+    .describe(
+      "Only uncleared kitchen orders newer than 24 hours, excluding pending and cancelled orders. Completed tickets remain eligible.",
+    ),
   activeOnly: zod.enum(["true", "false"]).optional(),
   limit: zod.coerce.number().optional(),
 });

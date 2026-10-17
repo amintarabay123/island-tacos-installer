@@ -250,6 +250,13 @@ paths:
           schema:
             type: string
             enum: ["true", "false"]
+        - name: kitchenOnly
+          in: query
+          required: false
+          description: Only uncleared kitchen orders newer than 24 hours, excluding pending and cancelled orders. Completed tickets remain eligible.
+          schema:
+            type: string
+            enum: ["true", "false"]
         - name: activeOnly
           in: query
           required: false

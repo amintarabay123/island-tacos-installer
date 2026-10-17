@@ -1,0 +1,82 @@
+PS C:\Windows\system32> Get-Content "$env:USERPROFILE\.pm2\pm2.log" -Tail 80
+2026-10-17T14:34:35: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T14:34:35: PM2 log: pid=12696 msg=process tree killed (1 pids)
+2026-10-17T14:34:35: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T14:34:35: PM2 log: App [island-tacos:0] online
+2026-10-17T14:35:32: PM2 log: [PM2][WORKER] Reset the restart delay, as app island-tacos has been up for more than 30000ms
+2026-10-17T14:52:32: PM2 log: [PM2][WORKER] Process 0 restarted because it exceeds --max-memory-restart value (current_memory=586825728 max_memory_limit=536870912 [octets])
+2026-10-17T14:52:32: PM2 log: Process 0 in a stopped status, starting it
+2026-10-17T14:52:32: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T14:52:33: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T14:52:33: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T14:52:33: PM2 log: pid=5456 msg=process tree killed (1 pids)
+2026-10-17T14:52:33: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T14:52:33: PM2 log: App [island-tacos:0] online
+2026-10-17T14:52:35: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T14:52:35: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T14:52:35: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T14:52:35: PM2 log: pid=10040 msg=process tree killed (1 pids)
+2026-10-17T14:52:35: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T14:52:35: PM2 log: App [island-tacos:0] online
+2026-10-17T14:53:32: PM2 log: [PM2][WORKER] Reset the restart delay, as app island-tacos has been up for more than 30000ms
+2026-10-17T15:05:03: PM2 log: [PM2][WORKER] Process 0 restarted because it exceeds --max-memory-restart value (current_memory=573427712 max_memory_limit=536870912 [octets])
+2026-10-17T15:05:03: PM2 log: Process 0 in a stopped status, starting it
+2026-10-17T15:05:03: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T15:05:03: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T15:05:03: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T15:05:03: PM2 log: pid=8176 msg=process tree killed (1 pids)
+2026-10-17T15:05:03: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T15:05:03: PM2 log: App [island-tacos:0] online
+2026-10-17T15:05:05: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T15:05:06: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T15:05:06: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T15:05:06: PM2 log: pid=3952 msg=process tree killed (1 pids)
+2026-10-17T15:05:06: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T15:05:06: PM2 log: App [island-tacos:0] online
+2026-10-17T15:06:03: PM2 log: [PM2][WORKER] Reset the restart delay, as app island-tacos has been up for more than 30000ms
+2026-10-17T15:14:33: PM2 log: [PM2][WORKER] Process 0 restarted because it exceeds --max-memory-restart value (current_memory=596692992 max_memory_limit=536870912 [octets])
+2026-10-17T15:14:33: PM2 log: Process 0 in a stopped status, starting it
+2026-10-17T15:14:33: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T15:14:33: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T15:14:33: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T15:14:33: PM2 log: pid=12244 msg=process tree killed (1 pids)
+2026-10-17T15:14:33: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T15:14:33: PM2 log: App [island-tacos:0] online
+2026-10-17T15:14:35: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T15:14:36: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T15:14:36: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T15:14:36: PM2 log: pid=5472 msg=process tree killed (1 pids)
+2026-10-17T15:14:36: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T15:14:36: PM2 log: App [island-tacos:0] online
+2026-10-17T15:15:33: PM2 log: [PM2][WORKER] Reset the restart delay, as app island-tacos has been up for more than 30000ms
+2026-10-17T15:17:33: PM2 log: [PM2][WORKER] Process 0 restarted because it exceeds --max-memory-restart value (current_memory=538779648 max_memory_limit=536870912 [octets])
+2026-10-17T15:17:33: PM2 log: Process 0 in a stopped status, starting it
+2026-10-17T15:17:33: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T15:17:33: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T15:17:33: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T15:17:33: PM2 log: pid=8092 msg=process tree killed (1 pids)
+2026-10-17T15:17:33: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T15:17:33: PM2 log: App [island-tacos:0] online
+2026-10-17T15:17:35: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T15:17:36: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T15:17:36: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T15:17:36: PM2 log: pid=12040 msg=process tree killed (1 pids)
+2026-10-17T15:17:36: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T15:17:36: PM2 log: App [island-tacos:0] online
+2026-10-17T15:18:33: PM2 log: [PM2][WORKER] Reset the restart delay, as app island-tacos has been up for more than 30000ms
+2026-10-17T15:31:33: PM2 log: [PM2][WORKER] Process 0 restarted because it exceeds --max-memory-restart value (current_memory=551387136 max_memory_limit=536870912 [octets])
+2026-10-17T15:31:33: PM2 log: Process 0 in a stopped status, starting it
+2026-10-17T15:31:33: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T15:31:33: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T15:31:33: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T15:31:33: PM2 log: pid=11428 msg=process tree killed (1 pids)
+2026-10-17T15:31:33: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T15:31:33: PM2 log: App [island-tacos:0] online
+2026-10-17T15:31:36: PM2 log: Stopping app:island-tacos id:0
+2026-10-17T15:31:36: PM2 log: App [island-tacos:0] exited with code [1] via signal [SIGINT]
+2026-10-17T15:31:36: PM2 log: App [island-tacos:0] will restart in 100ms
+2026-10-17T15:31:36: PM2 log: pid=10636 msg=process tree killed (1 pids)
+2026-10-17T15:31:36: PM2 log: App [island-tacos:0] starting in -fork mode-
+2026-10-17T15:31:36: PM2 log: App [island-tacos:0] online
+2026-10-17T15:32:33: PM2 log: [PM2][WORKER] Reset the restart delay, as app island-tacos has been up for more than 30000ms
+PS C:\Windows\system32>

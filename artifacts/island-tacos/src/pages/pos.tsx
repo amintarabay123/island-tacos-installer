@@ -2052,7 +2052,7 @@ function SoldOutDrawer({ onClose }: { onClose: () => void }) {
 
 // ─── Shift Z-Report helpers ──────────────────────────────────────────────────
 
-type ShiftSummary = { totalOrders: number; totalSales: number; byMethod: { cash: number; card: number; athmovil: number }; refundTotal: number; netSales: number; payIns: number; payOuts: number; expectedCash: number; cashTransactions: CashTxn[] };
+type ShiftSummary = { totalOrders: number; totalSales: number; byMethod: { cash: number; card: number; athmovil: number; online: number }; refundTotal: number; netSales: number; payIns: number; payOuts: number; expectedCash: number; cashTransactions: CashTxn[] };
 
 function buildZReportLines(shift: Shift, summary: ShiftSummary, actualCash: number | null, reprint: boolean): Parameters<typeof printReceiptLines>[0] {
   return [
@@ -2070,6 +2070,7 @@ function buildZReportLines(shift: Shift, summary: ShiftSummary, actualCash: numb
     { text: `Cash Sales: ${fmt(summary.byMethod.cash)}` },
     { text: `Card Sales: ${fmt(summary.byMethod.card)}` },
     { text: `ATH Movil: ${fmt(summary.byMethod.athmovil)}` },
+    { text: `Online payments: ${fmt(summary.byMethod.online ?? 0)}` },
     { divider: true, text: "" },
     { text: `Refunds: -${fmt(summary.refundTotal)}` },
     { text: `Net Sales: ${fmt(summary.netSales)}`, bold: true, size: "large" },
@@ -2175,7 +2176,7 @@ function OpenShiftModal({ onOpen }: { onOpen: (shift: Shift) => void }) {
 // ─── Close Shift Modal ────────────────────────────────────────────────────────
 
 function CloseShiftModal({ shift, onClose }: { shift: Shift; onClose: (didClose: boolean) => void }) {
-  type Summary = { totalOrders: number; totalSales: number; byMethod: { cash: number; card: number; athmovil: number }; refundTotal: number; netSales: number; payIns: number; payOuts: number; expectedCash: number; cashTransactions: CashTxn[] };
+  type Summary = ShiftSummary;
   const [summary, setSummary] = useState<Summary | null>(null);
   const [closingFloat, setClosingFloat] = useState("");
   const [closing, setClosing] = useState(false);
@@ -2233,6 +2234,7 @@ function CloseShiftModal({ shift, onClose }: { shift: Shift; onClose: (didClose:
                 <div style={{ display:"flex", justifyContent:"space-between" }}><span style={{ color:IL.mu }}>Cash Sales</span><span style={{ color:IL.tp }}>{fmt(summary.byMethod.cash)}</span></div>
                 <div style={{ display:"flex", justifyContent:"space-between" }}><span style={{ color:IL.mu }}>Card Sales</span><span style={{ color:IL.tp }}>{fmt(summary.byMethod.card)}</span></div>
                 <div style={{ display:"flex", justifyContent:"space-between" }}><span style={{ color:IL.mu }}>ATH Móvil</span><span style={{ color:IL.tp }}>{fmt(summary.byMethod.athmovil)}</span></div>
+                <div style={{ display:"flex", justifyContent:"space-between" }}><span style={{ color:IL.mu }}>Online payments</span><span style={{ color:IL.tp }}>{fmt(summary.byMethod.online ?? 0)}</span></div>
                 <div style={{ display:"flex", justifyContent:"space-between" }}><span style={{ color:IL.mu }}>Refunds</span><span style={{ color:IL.red }}>-{fmt(summary.refundTotal)}</span></div>
                 <div style={{ display:"flex", justifyContent:"space-between", borderTop:`1px solid ${IL.bord}`, paddingTop:6, marginTop:2 }}><span style={{ color:IL.tp, fontWeight:700 }}>Net Sales</span><span style={{ color:IL.or, fontWeight:700, fontSize:14 }}>{fmt(summary.netSales)}</span></div>
               </div>

@@ -451,7 +451,7 @@ export default function Kitchen() {
 
   const fetchOrders = useCallback(async () => {
     try {
-      const res = await fetch("/api/orders", { credentials: "include", headers: authHeaders() });
+      const res = await fetch("/api/orders?kitchenOnly=true", { credentials: "include", headers: authHeaders() });
       if (!res.ok) throw new Error("Failed to fetch");
       const data: Order[] = await res.json();
       // KDS shows orders that:

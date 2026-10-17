@@ -24,3 +24,6 @@
 - [Express guards must be case-insensitive](express-case-insensitive-guards.md) — regex auth guards need /i or /Admin/... bypasses them; also gate sensitive routes directly.
 - [POS order fetches must be bounded](pos-order-fetch-bounds.md) — never call GET /api/orders unbounded from clients; use activeOnly=true or limit, or the Sunmi POS freezes as history grows.
 - [Online menu visibility ownership](online-menu-visibility-ownership.md) — mini PC owns hiddenOnline; push that field alone to cloud and never replace the full menu for a toggle.
+- [Remote reporting goal](remote-reporting-goal.md) — Island Tacos needs current local sales in the online admin without interfering with daily operations.
+- [Z-out payment categories](z-out-payment-categories.md) — user wants Online payments alongside Cash, Card, and ATH Mobile.
+- [POS start date](pos-start-date.md) — likely March 27, 2026, based on the user's review of local reports; not a confirmed launch date.

@@ -1,6 +1,7 @@
 import { Router, type IRouter } from "express";
 import { eq, isNull, desc, gte, lte, and, sql } from "drizzle-orm";
 import { db, shiftsTable, cashTransactionsTable, ordersTable, refundsTable } from "@workspace/db";
+import { getShiftPaymentTotals } from "../lib/shift-payment-totals";
 
 const router: IRouter = Router();
 
@@ -100,14 +101,7 @@ router.get("/shifts/:id/summary", async (req, res): Promise<void> => {
     .from(cashTransactionsTable)
     .where(eq(cashTransactionsTable.shiftId, id));
 
-  const byMethod = { cash: 0, card: 0, athmovil: 0, split: 0, complimentary: 0 };
-  let totalSales = 0;
-  for (const o of orders) {
-    const amt = parseDecimal(o.total);
-    totalSales += amt;
-    const m = (o.paymentMethod ?? "cash") as keyof typeof byMethod;
-    if (m in byMethod) byMethod[m] += amt;
-  }
+  const { byMethod, totalSales } = getShiftPaymentTotals(orders);
 
   const refundTotal = refunds.reduce((s, r) => s + parseDecimal(r.amount), 0);
   const payIns = cashTxns.filter(t => t.type === "pay_in").reduce((s, t) => s + parseDecimal(t.amount), 0);

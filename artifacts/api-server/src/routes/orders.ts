@@ -1,5 +1,5 @@
 import { Router, type IRouter, type Request, type Response } from "express";
-import { eq, desc, and, inArray, count, or, gte, ne, notInArray } from "drizzle-orm";
+import { eq, desc, and, inArray, count, or, gte, gt, ne, notInArray } from "drizzle-orm";
 import { db, ordersTable, orderItemsTable, menuItemsTable, menuCategoriesTable, refundsTable, storeSettingsTable, paymentEventsTable } from "@workspace/db";
 import { upsertCustomer } from "./customers";
 import { SETTING_DEFAULTS, computeStoreStatus } from "./settings";
@@ -288,6 +288,15 @@ router.get("/orders", requireStaffUnlessCustomerPhoneHistory, async (req, res): 
   }
   if (queryParsed.data.kdsCleared !== undefined) {
     conditions.push(eq(ordersTable.kdsCleared, queryParsed.data.kdsCleared === "true"));
+  }
+  // Mirror the kitchen's existing display rules BEFORE fetching orders/items.
+  // Do not use activeOnly here: completed but uncleared tickets still need cooking.
+  // No count cap: a busy kitchen must never silently lose eligible tickets.
+  if (queryParsed.data.kitchenOnly === "true") {
+    conditions.push(eq(ordersTable.kdsCleared, false));
+    conditions.push(ne(ordersTable.status, "cancelled"));
+    conditions.push(ne(ordersTable.status, "pending"));
+    conditions.push(gt(ordersTable.createdAt, new Date(Date.now() - 24 * 60 * 60 * 1000)));
   }
   // activeOnly=true → only open tickets: everything except cancelled orders and
   // completed+paid orders (completed+UNPAID must stay visible so staff can still
