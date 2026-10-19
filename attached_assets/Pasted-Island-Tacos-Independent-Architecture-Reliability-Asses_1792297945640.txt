@@ -1,0 +1,569 @@
+Island Tacos — Independent Architecture & Reliability Assessment
+
+Instructions to Replit Agent
+
+An independent AI technical adviser has reviewed the Island Tacos project description and identified several architectural strengths, potential reliability risks, and areas requiring verification.
+
+Your task is to conduct an evidence-based technical review of the existing codebase against these observations.
+
+IMPORTANT: THIS IS AN AUDIT ONLY. DO NOT MAKE CHANGES.
+
+Do not modify source code, databases, configurations, dependencies, deployment settings, or production processes. Do not initiate restarts, migrations, updates, or deployments.
+
+Do not attempt speculative fixes or trial-and-error troubleshooting.
+
+The Island Tacos system is actively used by a restaurant handling real orders, payments, and kitchen operations. Operational stability takes priority over architectural improvements.
+
+For each observation below:
+
+1. Examine the relevant source code and configuration.
+2. Determine whether the concern is confirmed, partially confirmed, or unsupported.
+3. Identify the relevant files, functions, and code paths.
+4. Explain the findings in plain English.
+5. Assess operational impact and severity.
+6. Recommend the smallest reasonable improvement, if one is justified.
+7. Identify how the improvement could be safely verified.
+8. Do not implement anything without explicit authorization.
+
+⸻
+
+PART 1 — Positive Architectural Observations
+
+1. Cloud/Local Hybrid Architecture
+
+The system uses a cloud deployment for online ordering and a Windows mini PC with a local API and PostgreSQL database for restaurant operations.
+
+This is a sensible architecture for a restaurant because in-store POS and kitchen workflows should not depend entirely on external internet connectivity.
+
+Review objectives:
+
+* Verify which POS and kitchen operations genuinely work without internet access.
+* Identify unexpected cloud dependencies in local workflows.
+* Verify that cloud outages cannot unnecessarily interrupt local transactions.
+* Determine whether local startup and operation require any external authentication or configuration services.
+
+Do not assume every feature is offline-capable.
+
+2. Technology Stack
+
+The project uses React 19, Vite 7, TypeScript, Express 5, PostgreSQL, Drizzle ORM, TanStack React Query, Zod, and supporting technologies.
+
+These are reasonable technologies for the application’s requirements.
+
+Review objectives:
+
+* Identify unsupported, deprecated, or incompatible critical dependencies.
+* Review the separation between frontend, backend, shared schemas, and generated API clients.
+* Identify significant architectural inconsistencies only where they create demonstrable risks.
+* Verify that backend builds and frontend builds are correctly handled in the existing development and deployment processes.
+
+Do not recommend replacing frameworks or rebuilding the application simply because alternatives exist.
+
+3. Separation of Payment and Preparation Status
+
+The system distinguishes between payment state and kitchen preparation state.
+
+This is an important architectural principle.
+
+Review objectives:
+
+* Verify that payment synchronization cannot inadvertently overwrite preparation status.
+* Verify that preparation updates cannot accidentally change payment state.
+* Check whether refunds, cancellations, partial payments, and payment reconciliation preserve these distinctions.
+* Identify any endpoints that update entire order records when only specific fields should change.
+
+4. Operational Workflow Design
+
+The POS and KDS support resumed tickets, modifiers, already-prepared items, and newly added items.
+
+These features are important for real restaurant operations.
+
+Review objectives:
+
+* Verify that resuming a ticket does not unnecessarily resend previously prepared food.
+* Verify that order edits preserve item preparation state.
+* Check that KDS clearing and completion behavior remain consistent.
+* Identify potential duplicate kitchen tickets or missed item updates.
+
+⸻
+
+PART 2 — Primary Reliability Concerns
+
+5. Synchronization Reliability
+
+Priority: High — investigation only
+
+The project description acknowledges that some local-to-cloud updates are fire-and-forget rather than durably queued.
+
+This creates a potential risk of lost status updates during network interruptions.
+
+Investigate:
+
+* Which synchronization operations have retry mechanisms?
+* Which operations are fire-and-forget?
+* What happens when the cloud is unavailable?
+* Are failed updates retained for later delivery?
+* Are synchronization failures recorded and visible?
+* Are updates idempotent, meaning that repeating the same operation does not create duplicate effects?
+* How does the system handle delayed or out-of-order events?
+* Can a stale cloud response overwrite newer local preparation state?
+* Can duplicate payment events produce duplicate financial records?
+* How are cloud and local order records matched when their numeric IDs differ?
+
+Important ownership rules:
+
+* Local mini PC owns preparation status.
+* Cloud owns online gateway payment confirmation.
+* Counter payments are recorded through local workflows.
+* Order origin and payment collection method are separate concepts.
+
+Potential future improvement:
+
+If the investigation confirms that important updates can be permanently lost, evaluate a durable retry mechanism or transactional outbox.
+
+This is a recommendation for evaluation, not authorization to implement a new synchronization architecture.
+
+Avoid broad refactoring unless clearly justified by evidence.
+
+6. Synchronization Conflict Handling
+
+Priority: High
+
+A previous problem allowed stale cloud order status to overwrite locally accepted orders, causing them to return to pending and disappear from the kitchen display.
+
+Investigate:
+
+* Verify the current protections against stale cloud status.
+* Identify all code paths that import or merge cloud orders.
+* Determine whether existing local preparation fields are protected.
+* Check whether payment updates modify only intended payment fields.
+* Examine how repeated polling interacts with concurrent staff actions.
+* Determine whether synchronization operations use transactions where needed.
+
+Consider this scenario:
+
+1. Online order is created.
+2. Local system imports it.
+3. Cashier accepts the order.
+4. Kitchen begins preparing it.
+5. Internet connectivity is interrupted.
+6. A delayed cloud event arrives.
+7. Synchronization resumes.
+
+Verify that the order retains the correct preparation and payment states.
+
+Do not perform this scenario against live production orders. Use existing automated tests, code inspection, or an isolated test environment.
+
+7. Automatic Monitor and Repair System
+
+Priority: High
+
+The local mini PC runs a separate monitoring process capable of restarting services and performing automatic repairs.
+
+The project also includes AI-assisted diagnosis.
+
+Automatic recovery can be valuable, but poorly controlled recovery actions may create additional outages.
+
+Investigate:
+
+* List every automatic repair action the monitor can perform.
+* Identify the conditions that trigger each action.
+* Determine whether repairs have cooldown periods or retry limits.
+* Check for possible restart loops.
+* Verify that the monitor cannot accidentally restart itself during application recovery.
+* Determine whether PM2 restarts and monitor-triggered restarts can overlap.
+* Check whether automatic recovery actions are logged.
+* Determine whether the AI component can directly execute changes or merely recommend actions.
+* Identify safeguards against AI-generated commands affecting production.
+* Determine whether the monitor can distinguish planned restarts from unexpected failures.
+
+Potential future improvement:
+
+If safeguards are insufficient, recommend tightly restricted recovery actions, restart limits, and clearer failure escalation.
+
+Do not disable or modify the monitor during this review.
+
+8. Application Memory and Restart Behavior
+
+Priority: High
+
+Recent logs showed the main application repeatedly exceeding its configured 512 MB PM2 memory restart threshold.
+
+This does not independently establish a memory leak or insufficient physical RAM.
+
+A limited kitchen-query optimization was approved to reduce excessive order-history retrieval.
+
+Investigate:
+
+* Verify that the kitchen filtering change exists in the current source code.
+* Verify that the endpoint limits results to the intended 24-hour window and preserves completed-but-uncleared tickets.
+* Check whether item details remain intact.
+* Determine whether the change affects unrelated API consumers.
+* Examine available historical memory and restart logs.
+* Distinguish application memory growth from database, browser, or operating-system memory use.
+* Determine whether restart frequency improved after the optimization, if reliable evidence exists.
+* Identify other potentially expensive frequently polled queries.
+
+Important:
+
+Do not increase the memory limit as a substitute for diagnosis.
+
+Do not declare a memory leak without evidence.
+
+Do not perform expensive diagnostic queries against production during restaurant operating hours.
+
+⸻
+
+PART 3 — Financial Integrity
+
+9. Payment Classification and Reporting
+
+Priority: High
+
+The system distinguishes between order origin and payment collection method.
+
+Current reporting may classify an online-origin order paid electronically at the counter as an online payment.
+
+This could affect reconciliation accuracy.
+
+Investigate:
+
+* Identify the shared calculations used for Admin Reports and Z-out reports.
+* Verify the classification rules for Cash, Card, ATH Móvil, and Online payments.
+* Determine whether the system records reliable evidence of where payment was actually collected.
+* Check whether split payments are represented accurately.
+* Examine how refunds and complimentary transactions affect reporting.
+* Verify consistency between screen totals, printed reports, and PDF exports.
+* Identify whether historical records contain sufficient information to correct classifications reliably.
+
+Potential future improvement:
+
+Prefer payment-capture evidence over order source when categorizing payments.
+
+Do not automatically reclassify historical transactions.
+
+Do not change financial calculations without explicit approval and regression testing.
+
+10. Payment Event Reconciliation
+
+Priority: High
+
+The application integrates PlaceToPay/Evertec and ATH Móvil, with cloud-side callbacks and local synchronization.
+
+Investigate:
+
+* Verify webhook authentication or signature validation where supported.
+* Verify that duplicate callbacks cannot produce duplicate payments.
+* Check how failed or delayed callbacks are handled.
+* Examine matching rules involving confirmation numbers, payment identifiers, phone numbers, and amounts.
+* Determine how ambiguous matches are handled.
+* Verify that payment-event logs are sufficient for troubleshooting.
+* Check whether refunds, reversals, failed payments, and pending settlements are clearly distinguished.
+* Determine whether an application-level “Prepaid” status can be traced to a valid payment event.
+
+Do not initiate real transactions, refunds, or settlement actions during the review.
+
+⸻
+
+PART 4 — Security and Access Control
+
+11. Authentication and Authorization
+
+Priority: High
+
+The project uses Clerk components alongside staff/admin PIN and session mechanisms.
+
+Public, administrative, and machine-to-machine endpoints have different access requirements.
+
+Investigate:
+
+* Identify authentication mechanisms used by each category of endpoint.
+* Verify authorization checks for administrative and financial operations.
+* Check whether public endpoints can access private customer or financial records.
+* Verify protection of cloud/local synchronization endpoints.
+* Examine staff session expiration and permission enforcement.
+* Check whether sensitive information is unnecessarily exposed in logs.
+* Identify any administrative actions that rely only on frontend access restrictions.
+
+Do not request, print, or expose production secrets.
+
+Report security findings without disclosing credentials.
+
+12. Remote Access and Local Network Security
+
+Priority: Medium to High
+
+The restaurant mini PC is accessible remotely through Tailscale.
+
+Investigate:
+
+* Verify which local services are exposed to the restaurant network.
+* Determine whether sensitive administrative endpoints require authentication.
+* Review the intended Tailscale access boundaries.
+* Identify whether local APIs are unnecessarily exposed beyond trusted devices.
+* Check whether remote access creates any direct dependency for normal POS operations.
+
+Do not modify firewall, Tailscale, or network configuration.
+
+⸻
+
+PART 5 — Deployment and Update Reliability
+
+13. Cloud and Mini-PC Version Consistency
+
+Priority: High
+
+The system has separate cloud deployment, backend build, frontend archive, and Windows mini-PC update stages.
+
+A change committed in Replit is not automatically installed everywhere.
+
+Investigate:
+
+* How does the system identify the installed local application version?
+* Can administrators verify backend and frontend versions independently?
+* How does the Windows updater validate downloaded files?
+* What happens if an update is interrupted?
+* Is there a reliable rollback mechanism?
+* Can a frontend/backend version mismatch cause failures?
+* How are browser-cached assets invalidated after updates?
+* How are database migrations coordinated with application updates?
+* Are cloud and local API versions checked for compatibility?
+
+Potential future improvement:
+
+Consider clearer version visibility, update verification, and rollback safeguards where gaps are confirmed.
+
+Do not trigger an update or deployment during this review.
+
+14. Database Migration Safety
+
+Priority: High
+
+Cloud and local PostgreSQL databases require deliberate schema management.
+
+Investigate:
+
+* How are Drizzle migrations generated and applied?
+* Are migrations tracked independently in cloud and local environments?
+* What happens when an update fails after a migration?
+* Can older application versions operate safely with newer schemas?
+* Are database backups verified before high-risk migrations?
+* Is there a documented recovery procedure for migration failures?
+
+Do not execute migrations or modify schemas.
+
+⸻
+
+PART 6 — Operational Performance
+
+15. POS and KDS Query Efficiency
+
+Priority: Medium to High
+
+The restaurant has frequently refreshed POS and kitchen interfaces.
+
+Excessive database queries or repeated transfer of historical records could degrade performance.
+
+Investigate:
+
+* Identify frequently polled endpoints.
+* Check whether those endpoints retrieve more records than needed.
+* Review pagination, filtering, and indexing where relevant.
+* Check whether multiple devices produce unnecessary repeated requests.
+* Identify expensive operations performed during normal POS/KDS refresh cycles.
+* Verify that recent kitchen filtering preserves operational behavior.
+
+Avoid expensive production queries during the audit.
+
+16. Device and Printing Reliability
+
+Priority: Medium
+
+The system uses Android/Sunmi hardware, browser-based interfaces, network printers, and server-generated receipts.
+
+Investigate:
+
+* Determine how printer failures are detected.
+* Check whether failed print jobs can be safely retried.
+* Verify that retrying printing cannot duplicate financial transactions.
+* Identify known Android viewport or layout compatibility risks.
+* Determine whether loss of a printer affects order processing or only printing.
+* Examine whether print errors are visible to staff.
+
+Do not initiate unnecessary live print jobs.
+
+⸻
+
+PART 7 — Testing and Recovery
+
+17. Automated Regression Testing
+
+Priority: High
+
+Given the application’s operational complexity, reliable regression testing is especially important.
+
+Investigate whether automated tests cover:
+
+* Online order creation and local import.
+* Order acceptance and kitchen status transitions.
+* Duplicate synchronization events.
+* Delayed or out-of-order updates.
+* Internet disconnection and reconnection.
+* Payment webhook duplication.
+* Refunds and split payments.
+* Z-out calculations.
+* Resumed tickets and newly added kitchen items.
+* Interrupted application updates.
+* Failed printer connections.
+* Monitor recovery behavior.
+
+Identify existing tests and important gaps.
+
+Do not add tests or modify the test suite without authorization.
+
+18. Backup and Disaster Recovery
+
+Priority: High
+
+The local PostgreSQL database contains operational and financial records.
+
+Investigate:
+
+* Whether automated local database backups exist.
+* Whether backups are copied to a separate device or secure remote destination.
+* Whether backup success is monitored.
+* Whether restoration procedures are documented.
+* Whether a backup has ever been successfully restored in an isolated environment.
+* What happens if the restaurant mini PC fails completely.
+* Whether a replacement mini PC could be restored without losing critical business records.
+* Whether cloud records are sufficient to recover all necessary local data, or whether some records exist only locally.
+
+Do not perform restoration or backup configuration changes during this review.
+
+⸻
+
+PART 8 — Overall Architectural Position
+
+The independent adviser’s preliminary assessment is:
+
+Architecture: Fundamentally sensible for a single restaurant.
+
+Technology stack: Modern and appropriate; no clear justification for replacing it.
+
+Cloud/local separation: A strong architectural choice, subject to verification of actual offline capabilities.
+
+Synchronization: The most important area for reliability investigation because of known fire-and-forget updates and historical status conflicts.
+
+Payments and reporting: Require careful verification because errors can affect financial accuracy.
+
+Monitoring: Potentially valuable, but automatic repair permissions and restart behavior require scrutiny.
+
+Deployment: Multi-stage publishing and updating introduce version-consistency and rollback risks.
+
+Testing and recovery: Critical areas whose maturity cannot be determined from the project description alone.
+
+Overall recommendation: Preserve the existing architecture and focus on targeted, evidence-supported reliability improvements.
+
+A complete rewrite, database replacement, framework migration, or move away from Replit is not justified by the information currently available.
+
+⸻
+
+PART 9 — Required Audit Report Format
+
+After examining the repository, produce a structured report containing:
+
+A. Executive Summary
+
+Explain the overall condition of the system in plain English.
+
+B. Confirmed Strengths
+
+Identify architectural and implementation decisions supported by actual source-code evidence.
+
+C. Confirmed Problems
+
+For each confirmed problem, include:
+
+* Severity: Critical, High, Medium, or Low.
+* Relevant file paths and functions.
+* Supporting evidence.
+* Real-world operational consequences.
+* Recommended minimal correction.
+* Risk of implementing that correction.
+
+D. Potential Problems Requiring More Evidence
+
+List concerns that cannot yet be confirmed. State exactly what evidence is missing.
+
+Do not present speculation as fact.
+
+E. Existing Safeguards
+
+Identify protections already implemented so that unnecessary duplicate solutions are not recommended.
+
+F. Testing and Recovery Gaps
+
+Explain where missing safeguards could affect orders, payments, kitchen operations, or business continuity.
+
+G. Prioritized Recommendations
+
+Rank recommendations by operational risk, not by how interesting or modern the technology is.
+
+Separate:
+
+1. Immediate safety concerns.
+2. Important reliability improvements.
+3. Lower-priority optimizations.
+4. Optional future enhancements.
+
+H. Implementation Planning
+
+For each justified improvement, provide:
+
+* Smallest practical change.
+* Affected components.
+* Testing requirements.
+* Deployment considerations.
+* Rollback strategy.
+* Whether downtime might be required.
+
+Do not implement these plans.
+
+I. Confidence and Verification
+
+For every major conclusion, identify whether it is:
+
+* Confirmed by source code.
+* Confirmed by logs or tests.
+* Supported by project documentation only.
+* A hypothesis requiring further investigation.
+
+Do not claim a fix is deployed or working in production based solely on repository code.
+
+⸻
+
+FINAL OPERATING INSTRUCTIONS
+
+This is an independent audit, not a development assignment.
+
+Do not change any code, database, configuration, dependency, or deployment.
+
+Do not perform speculative repairs.
+
+Do not initiate potentially disruptive operations.
+
+Do not expose credentials or confidential customer information.
+
+Do not recommend major architectural changes without compelling evidence.
+
+Do not turn Island Tacos into a SaaS project.
+
+Preserve separation from Cedar Cafe and Netaurant.
+
+Use plain English suitable for a business owner without programming experience.
+
+If an issue cannot be confirmed, say so.
+
+If a feature is already implemented correctly, acknowledge it and do not recommend rebuilding it.
+
+The objective is to understand the actual condition of Island Tacos, identify genuine operational risks, and establish a safe, evidence-based improvement plan without interfering with the live restaurant.

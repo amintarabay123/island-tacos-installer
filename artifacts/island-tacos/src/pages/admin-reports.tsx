@@ -4,6 +4,7 @@ import { authHeaders, clearAuthToken } from "@/lib/auth";
 import { adminRoutes } from "@/lib/admin-path";
 import { ArrowLeft, Download, RefreshCw, Calendar, TrendingUp, DollarSign, ShoppingBag, Percent, Printer, Save } from "lucide-react";
 import jsPDF from "jspdf";
+import { ReportPdfPreview, type ReportPdf } from "@/components/report-pdf-preview";
 
 interface SalesReport {
   from: string;
@@ -12,7 +13,7 @@ interface SalesReport {
   paidOrders: number;
   cancelledOrders: number;
   totalSales: number;
-  byMethod: { cash: number; card: number; athmovil: number; split: number; complimentary: number };
+  byMethod: { cash: number; card: number; athmovil: number; online?: number; split: number; complimentary: number };
   refundTotal: number;
   netSales: number;
   avgOrderValue: number;
@@ -142,6 +143,7 @@ export default function AdminReports() {
   };
 
   const [pdfGenerating, setPdfGenerating] = useState(false);
+  const [pdfPreview, setPdfPreview] = useState<ReportPdf | null>(null);
 
   /** Builds the shared summary HTML used by both print and PDF export */
   // Strip emoji and non-Latin characters so PDF fonts render correctly
@@ -161,9 +163,10 @@ export default function AdminReports() {
       { label: "Cash",          value: report.byMethod.cash,          color: "#16a34a" },
       { label: "Card",          value: report.byMethod.card,          color: "#2563eb" },
       { label: "ATH Móvil",     value: report.byMethod.athmovil,      color: "#7c3aed" },
+      { label: "Online payments", value: report.byMethod.online ?? 0, color: "#0891b2" },
       { label: "Split",         value: report.byMethod.split ?? 0,    color: "#d97706" },
       { label: "Complimentary", value: report.byMethod.complimentary ?? 0, color: "#6b7280" },
-    ].filter(m => m.value > 0);
+    ].filter(m => m.value > 0 || m.label === "Online payments");
 
     const pct = (v: number) => report.totalSales > 0 ? ((v / report.totalSales) * 100).toFixed(1) : "0.0";
 
@@ -304,6 +307,7 @@ export default function AdminReports() {
       ${report.byMethod.cash > 0 ? `<div class="sum-row indent"><span class="sum-label">Cash</span><span class="sum-value">${fmt(report.byMethod.cash)}</span></div>` : ""}
       ${report.byMethod.card > 0 ? `<div class="sum-row indent"><span class="sum-label">Card</span><span class="sum-value">${fmt(report.byMethod.card)}</span></div>` : ""}
       ${report.byMethod.athmovil > 0 ? `<div class="sum-row indent"><span class="sum-label">ATH M\u00F3vil</span><span class="sum-value">${fmt(report.byMethod.athmovil)}</span></div>` : ""}
+      <div class="sum-row indent"><span class="sum-label">Online payments</span><span class="sum-value">${fmt(report.byMethod.online ?? 0)}</span></div>
       ${(report.byMethod.split ?? 0) > 0 ? `<div class="sum-row indent"><span class="sum-label">Split</span><span class="sum-value">${fmt(report.byMethod.split)}</span></div>` : ""}
       ${(report.byMethod.complimentary ?? 0) > 0 ? `<div class="sum-row indent"><span class="sum-label">Complimentary</span><span class="sum-value">${fmt(report.byMethod.complimentary)}</span></div>` : ""}
       ${report.refundTotal > 0 ? `<div class="sum-row"><span class="sum-label">Total Refunds</span><span class="sum-value" style="color:#dc2626">- ${fmt(report.refundTotal)}</span></div>` : ""}
@@ -466,9 +470,10 @@ export default function AdminReports() {
         { label: "Cash",          value: report.byMethod.cash,     color: green  },
         { label: "Card",          value: report.byMethod.card,     color: blue   },
         { label: "ATH M\u00F3vil",    value: report.byMethod.athmovil, color: purple },
+        { label: "Online payments", value: report.byMethod.online ?? 0, color: [8,145,178] as [number,number,number] },
         { label: "Split",         value: report.byMethod.split ?? 0, color: [217, 119, 6] as [number,number,number] },
         { label: "Complimentary", value: report.byMethod.complimentary ?? 0, color: [107,114,128] as [number,number,number] },
-      ].filter(m => m.value > 0);
+      ].filter(m => m.value > 0 || m.label === "Online payments");
 
       let leftY = y;
       methods.forEach(m => {
@@ -511,6 +516,7 @@ export default function AdminReports() {
         ...(report.byMethod.cash > 0 ? [["  Cash", fmt(report.byMethod.cash), false, mid] as [string,string,boolean,[number,number,number]?]] : []),
         ...(report.byMethod.card > 0 ? [["  Card", fmt(report.byMethod.card), false, mid] as [string,string,boolean,[number,number,number]?]] : []),
         ...(report.byMethod.athmovil > 0 ? [["  ATH M\u00F3vil", fmt(report.byMethod.athmovil), false, mid] as [string,string,boolean,[number,number,number]?]] : []),
+        ["  Online payments", fmt(report.byMethod.online ?? 0), false, mid],
         ...((report.byMethod.split ?? 0) > 0 ? [["  Split", fmt(report.byMethod.split), false, mid] as [string,string,boolean,[number,number,number]?]] : []),
         ...((report.byMethod.complimentary ?? 0) > 0 ? [["  Comps", fmt(report.byMethod.complimentary), false, mid] as [string,string,boolean,[number,number,number]?]] : []),
         ...(report.refundTotal > 0 ? [["Total Refunds", `\u2212 ${fmt(report.refundTotal)}`, false, [220,38,38] as [number,number,number]] as [string,string,boolean,[number,number,number]?]] : []),
@@ -613,7 +619,7 @@ export default function AdminReports() {
       }
 
       const filename = `island-tacos-summary-${from}${from !== to ? `-to-${to}` : ""}.pdf`;
-      doc.save(filename);
+      setPdfPreview({ blob: doc.output("blob"), filename });
     } finally {
       setPdfGenerating(false);
     }
@@ -630,6 +636,7 @@ export default function AdminReports() {
 
   return (
     <div style={{ minHeight:"100dvh", background:"#16172b", color:"#e8eaf6" }}>
+      <ReportPdfPreview report={pdfPreview} onClose={() => setPdfPreview(null)} />
       <style>{`
         @media print {
           .no-print { display: none !important; }
@@ -887,9 +894,10 @@ export default function AdminReports() {
                     { label:"Cash",          value:report.byMethod.cash,              color:"#30d158" },
                     { label:"Card",          value:report.byMethod.card,              color:"#007aff" },
                     { label:"ATH Móvil",     value:report.byMethod.athmovil,          color:"#7c6af7" },
+                    { label:"Online payments", value:report.byMethod.online ?? 0,    color:"#0891b2" },
                     { label:"Split",         value:report.byMethod.split ?? 0,        color:"#ff6b00" },
                     { label:"Complimentary", value:report.byMethod.complimentary ?? 0,color:"#7077a1" },
-                  ].filter(m => m.value > 0).map(m => (
+                  ].filter(m => m.value > 0 || m.label === "Online payments").map(m => (
                     <div key={m.label}>
                       <div style={{ display:"flex", justifyContent:"space-between", fontSize:13, marginBottom:5 }}>
                         <span style={{ fontWeight:500, color:"#b0b8d8" }}>{m.label}</span>
@@ -980,6 +988,7 @@ export default function AdminReports() {
                   ["Cash Sales",       fmt(report.byMethod.cash)],
                   ["Card Sales",       fmt(report.byMethod.card)],
                   ["ATH Móvil Sales",  fmt(report.byMethod.athmovil)],
+                  ["Online payments", fmt(report.byMethod.online ?? 0)],
                   ...(report.byMethod.split>0       ? [["Split Sales",   fmt(report.byMethod.split)]]        : []),
                   ...(report.byMethod.complimentary>0 ? [["Complimentary",fmt(report.byMethod.complimentary)]] : []),
                   ["Total Refunds",    `- ${fmt(report.refundTotal)}`],

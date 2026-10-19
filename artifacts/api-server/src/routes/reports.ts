@@ -2,6 +2,7 @@ import { Router, type IRouter } from "express";
 import { gte, lte, and, eq, sql } from "drizzle-orm";
 import { db, ordersTable, orderItemsTable, refundsTable, loyverseDailySummaryTable } from "@workspace/db";
 import { pool } from "@workspace/db";
+import { getShiftPaymentTotals } from "../lib/shift-payment-totals";
 
 const router: IRouter = Router();
 
@@ -57,14 +58,9 @@ router.get("/reports/sales", async (req, res): Promise<void> => {
     )),
   ]);
 
-  const byMethod = { cash: 0, card: 0, athmovil: 0, split: 0, complimentary: 0 };
-  let totalSales = 0;
-  for (const o of paidOrders) {
-    const amt = parseDecimal(o.total);
-    totalSales += amt;
-    const m = (o.paymentMethod ?? "cash") as keyof typeof byMethod;
-    if (m in byMethod) byMethod[m] += amt;
-  }
+  const totals = getShiftPaymentTotals(paidOrders);
+  const byMethod = totals.byMethod;
+  let totalSales = totals.totalSales;
   let refundTotal = refunds.reduce((s, r) => s + parseDecimal(r.amount), 0);
 
   // Daily chart (seeded from individual orders)
