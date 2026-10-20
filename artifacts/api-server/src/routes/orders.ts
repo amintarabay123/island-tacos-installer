@@ -356,6 +356,19 @@ router.post("/orders", async (req, res): Promise<void> => {
     return;
   }
 
+  // Creation privileges come from the verified staff session, never the body.
+  // Keep counter/phone/held-ticket creation unchanged for authenticated staff.
+  const staffCreatingOrder = isStaffAuthenticated(req);
+  if (!staffCreatingOrder && (
+    (parsed.data.source !== undefined && parsed.data.source !== "online") ||
+    parsed.data.paymentStatus === "paid" ||
+    parsed.data.status === "completed"
+  )) {
+    res.status(403).json({ error: "Staff authentication is required to create POS/phone orders or record payment." });
+    return;
+  }
+  const creationPaymentStatus = staffCreatingOrder ? (parsed.data.paymentStatus ?? "pending") : "pending";
+
   if (!parsed.data.items || parsed.data.items.length === 0) {
     res.status(400).json({ error: "Order must have at least one item" });
     return;
@@ -555,7 +568,7 @@ router.post("/orders", async (req, res): Promise<void> => {
       status: (parsed.data.source === "pos" && parsed.data.status === "completed" && parsed.data.paymentStatus === "paid")
         ? "completed"
         : (parsed.data.source === "pos") ? "confirmed" : "pending",
-      paymentStatus: parsed.data.paymentStatus ?? "pending",
+      paymentStatus: creationPaymentStatus,
       paymentMethod: parsed.data.paymentMethod,
       source: parsed.data.source ?? "online",
       subtotal: String(subtotal),
