@@ -553,6 +553,11 @@ router.post("/payments/placetopay/verify", async (req, res): Promise<void> => {
       await db.update(ordersTable)
         .set({ paymentStatus: "paid", status: "pending", paymentMethod: "card" })
         .where(eq(ordersTable.id, order.id));
+      await logPaymentEvent({
+        requestId: order.placetopayRequestId, orderId: order.id,
+        orderRef: order.confirmationCode, event: "APPROVED", rawStatus: status,
+        sigPresent: false, notes: "via-server-verification",
+      });
       // Notify POS + customer now that payment is confirmed
       notifyOrderPaid(order.id).catch(() => {});
     } else if (status === "REJECTED" || status === "FAILED") {

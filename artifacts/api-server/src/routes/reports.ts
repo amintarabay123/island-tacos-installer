@@ -3,6 +3,7 @@ import { gte, lte, and, eq, sql } from "drizzle-orm";
 import { db, ordersTable, orderItemsTable, refundsTable, loyverseDailySummaryTable } from "@workspace/db";
 import { pool } from "@workspace/db";
 import { getShiftPaymentTotals } from "../lib/shift-payment-totals";
+import { getApprovedOnlineCodes } from "../lib/report-payment-evidence";
 
 const router: IRouter = Router();
 
@@ -58,7 +59,7 @@ router.get("/reports/sales", async (req, res): Promise<void> => {
     )),
   ]);
 
-  const totals = getShiftPaymentTotals(paidOrders);
+  const totals = getShiftPaymentTotals(paidOrders, await getApprovedOnlineCodes(paidOrders));
   const byMethod = totals.byMethod;
   let totalSales = totals.totalSales;
   let refundTotal = refunds.reduce((s, r) => s + parseDecimal(r.amount), 0);

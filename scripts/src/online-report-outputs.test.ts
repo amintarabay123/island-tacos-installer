@@ -8,7 +8,9 @@ const source = readFileSync(resolve(process.cwd(), "../artifacts/island-tacos/sr
 const backend = readFileSync(resolve(process.cwd(), "../artifacts/api-server/src/routes/reports.ts"), "utf8");
 describe("Online payments across report outputs", () => {
   it("uses the same reporting buckets as the Z-out", () => {
-    expect(backend).toContain("getShiftPaymentTotals(paidOrders)");
+    expect(backend).toContain("getShiftPaymentTotals(paidOrders, await getApprovedOnlineCodes(paidOrders))");
+    const shifts = readFileSync(resolve(process.cwd(), "../artifacts/api-server/src/routes/shifts.ts"), "utf8");
+    expect(shifts).toContain("getShiftPaymentTotals(orders, await getApprovedOnlineCodes(orders))");
   });
   it("includes Online payments in HTML print and PDF method lists, even at zero", () => {
     const lists = [...source.matchAll(/const methods = (\[[\s\S]*?\]\.filter\(m => .*?\));/g)];
