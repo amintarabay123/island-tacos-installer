@@ -41,6 +41,8 @@ module.exports = {
         SERVE_STATIC_PATH: "./artifacts/island-tacos/dist/public",
         BASE_PATH: "/",
         ADMIN_PATH: "admin",
+        // Island Tacos uses WhatsApp, not the retired Android SMS gateway.
+        SMS_DISABLED: "true",
       },
       watch: false,
       autorestart: true,
@@ -53,14 +55,13 @@ module.exports = {
       windowsHide: true,
     },
     {
-      // Watchdog: polls services every 30 s, auto-repairs, escalates via SMS + OpenAI.
+      // Watchdog: polls services every 30 s, auto-repairs, escalates via WhatsApp + OpenAI.
       // Outputs: local-install/monitor-status.json + local-install/monitor-events.json
       // consumed by GET /api/system/health.
       //
       // Required env vars (in .env) for full functionality:
       //   OPENAI_API_KEY          — OpenAI GPT-4o-mini diagnosis on escalation
-      //   MONITOR_ALERT_PHONE     — E.164 phone to receive SMS alerts (e.g. +12845551234)
-      //   SMS_GATEWAY_URL/USERNAME/PASSWORD — local Android SMS gateway
+      //   MONITOR_ALERT_WA_PHONE  — WhatsApp alert recipient
       //   PRINTER_IP              — thermal printer IP for TCP check (optional)
       //   PRINTER_PORT            — printer port (default 9100)
       name: "island-tacos-monitor",
@@ -71,6 +72,7 @@ module.exports = {
       env: {
         ...loadEnv(envPath),
         NODE_ENV: "production",
+        SMS_DISABLED: "true",
       },
       watch: false,
       autorestart: true,

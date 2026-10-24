@@ -556,12 +556,18 @@ async function attemptRepair(serviceId) {
   }
 }
 
+function canAutoRepair(serviceId) {
+  return ["api-process", "api-http", "postgres"].includes(serviceId);
+}
+
 async function escalate(serviceId, errorMsg) {
   log(`[escalate] ${serviceId}: ${errorMsg}`);
   appendEvent({
     type: "escalation",
     service: serviceId,
-    message: `${serviceId} still failing after auto-repair — manual intervention required`,
+    message: canAutoRepair(serviceId)
+      ? `${serviceId} still failing after auto-repair — manual intervention required`
+      : `${serviceId} repeatedly unreachable — no automatic repair available; check the device or connection`,
     detail: errorMsg,
   });
 
@@ -607,8 +613,12 @@ async function poll() {
   if (PRINTER_IP) {
     checks.push({ id: "printer", label: "Receipt Printer", run: () => checkTcp(PRINTER_IP, PRINTER_PORT) });
   }
-  if (SMS_GW_URL) {
+  if (SMS_GW_URL && !SMS_DISABLED) {
     checks.push({ id: "sms-gateway", label: "SMS Gateway", run: () => checkHttp(`${SMS_GW_URL.replace(/\/+$/, "")}/health`, "GET", 3000) });
+  } else {
+    // Do not leave a stale green/red SMS card after SMS has been disabled.
+    db.prepare("DELETE FROM monitor_status WHERE service_id = ?").run("sms-gateway");
+    delete state["sms-gateway"];
   }
 
   const rawResults = await Promise.all(
@@ -630,7 +640,9 @@ async function poll() {
         appendEvent({
           type: "recovery",
           service: id,
-          message: `${label} recovered after ${s.failCount} failure(s) and ${s.repairCount} repair attempt(s)`,
+          message: s.repairCount > 0
+            ? `${label} recovered after ${s.failCount} failure(s) and ${s.repairCount} repair attempt(s)`
+            : `${label} reachable again after ${s.failCount} failed check(s); no repair was performed`,
         });
         s.failCount   = 0;
         s.repairCount = 0;
@@ -641,7 +653,7 @@ async function poll() {
       log(`[fail:${s.failCount}] ${id}: ${err}`);
       appendEvent({ type: "fail", service: id, message: err, failCount: s.failCount });
 
-      if (s.failCount === 1 || s.failCount === 2) {
+      if (canAutoRepair(id) && (s.failCount === 1 || s.failCount === 2)) {
         // First two consecutive failures → attempt auto-repair
         s.repairCount++;
         await attemptRepair(id);

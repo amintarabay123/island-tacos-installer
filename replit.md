@@ -86,6 +86,8 @@ Custom full-stack online ordering + in-house POS system for Island Tacos (Wickha
 
 ## SMS Notifications
 
+**Current operation:** The owner confirmed that Island Tacos no longer uses the Android SMS gateway: "I only use WhatsApp now." Keep customer SMS, SMS alert fallback, and SMS gateway monitoring disabled on the mini PC. WhatsApp and email behavior must remain unchanged. The gateway notes below are historical, not instructions to re-enable it.
+
 - Sent via `artifacts/api-server/src/lib/sms-gateway.ts`, which POSTs to an Android phone running the **SMS Gateway for Android** app (https://sms-gate.app).
 - Phone holds the BVI business SIM (284-544-8088) on an unlimited-SMS plan → effectively $0/message.
 - Required env vars: `SMS_GATEWAY_URL` (e.g. `http://192.168.1.42:8080`), `SMS_GATEWAY_USERNAME`, `SMS_GATEWAY_PASSWORD`. If unset, `sendSms()` is a no-op.
@@ -95,7 +97,7 @@ Custom full-stack online ordering + in-house POS system for Island Tacos (Wickha
 
 ### SMS Gateway operational notes (learned the hard way 2026-05-11)
 
-- **Cloud Replit must have `SMS_DISABLED=true` set.** Cloud is only used by the operator to clean up duplicate orders that drifted in via sync — those cancellations should NOT fire customer SMS (the customer already got the real notification from the mini PC). The mini PC leaves `SMS_DISABLED` unset so real notifications go out via the local gateway. Hard kill switch is in `sms-gateway.ts` — first thing `sendSms()` checks.
+- **Cloud Replit must have `SMS_DISABLED=true` set.** The mini PC now also forces `SMS_DISABLED=true` in both PM2 processes because the Android gateway has been retired. The hard kill switch is the first check in `sendSms()`.
 - **Cloud Replit must NOT have `SMS_GATEWAY_*` set.** The phone is on the shop LAN (192.168.x.x) and unreachable from cloud. If set, every cloud-side SMS attempt (before hitting the kill switch) would wait 8s for a TCP timeout before giving up. Cloud SMS is fully suppressed by `SMS_DISABLED`. Mini PC → gateway only (Twilio is cancelled).
 - **`SMS_GATEWAY_*` lives in the mini PC's `C:\IslandTacos\.env`**, not in the cloud env or anywhere version-controlled.
 - **PM2 does NOT reload `.env` on `pm2 restart <name>`.** It reuses the env captured at first start. To pick up changed env vars on the mini PC, run: `pm2 restart local-install/ecosystem.config.cjs --update-env` (re-reads the config file, which re-runs `loadEnv`). A plain `pm2 restart island-tacos` will silently keep using the stale env — symptom: gateway code path is never hit even though the vars are in `.env`.
