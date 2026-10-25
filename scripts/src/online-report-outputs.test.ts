@@ -19,7 +19,11 @@ describe("Online payments across report outputs", () => {
     expect(source).toContain('onClose={() => setPrintPreview(null)}');
     const preview = readFileSync(resolve(process.cwd(), "../artifacts/island-tacos/src/components/report-print-preview.tsx"), "utf8");
     expect(preview).toContain("Back to Reports");
-    expect(preview).toContain("target.print()");
+    expect(preview).toContain("window.print()");
+    expect(preview).not.toContain("target.print()");
+    expect(preview).toContain('media="print"');
+    expect(preview).toContain("body > :not(#sales-report-print-document)");
+    expect(preview).toContain("PDF / Share");
     expect(preview).toContain("srcDoc={html}");
     expect(preview).toContain("disabled={!ready}");
   });

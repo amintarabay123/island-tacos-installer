@@ -635,7 +635,8 @@ export default function AdminReports() {
   return (
     <div style={{ minHeight:"100dvh", background:"#16172b", color:"#e8eaf6" }}>
       <ReportPdfPreview report={pdfPreview} onClose={() => setPdfPreview(null)} />
-      {printPreview && <ReportPrintPreview html={printPreview} onClose={() => setPrintPreview(null)} />}
+      {printPreview && <ReportPrintPreview html={printPreview} onClose={() => setPrintPreview(null)}
+        onPdf={() => { setPrintPreview(null); handleDownloadPDF(); }} />}
       <style>{`
         @media print {
           .no-print { display: none !important; }
