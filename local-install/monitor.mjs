@@ -261,7 +261,15 @@ async function checkPm2() {
     }
     return { ok: false, error: `PM2 status=${status}` };
   } catch (err) {
-    return { ok: false, error: `pm2 jlist: ${err.message}` };
+    // Never log stdout/stderr: jlist output can contain process environment secrets.
+    const diagnostic = JSON.stringify({
+      name: err.name ?? "Error",
+      code: err.code ?? null,
+      signal: err.signal ?? null,
+      killed: err.killed === true,
+      timeoutMs: 5000,
+    });
+    return { ok: false, checkUnavailable: true, error: `pm2 jlist unavailable: ${diagnostic}` };
   }
 }
 
@@ -359,7 +367,7 @@ async function callOpenAI(serviceId, errorMsg, logSnippet) {
   if (!OPENAI_KEY) return null;
   const prompt = [
     "You are a systems admin assistant for a restaurant POS (Island Tacos, British Virgin Islands).",
-    "A service health check has failed twice in a row despite two auto-repair attempts. Give a",
+    "A service health check has failed. Do not assume the service is down or a repair was attempted. Give a",
     "2-3 sentence plain-English diagnosis of the most likely cause, followed by one concrete actionable",
     "fix. Be specific.",
     "",
@@ -560,12 +568,14 @@ function canAutoRepair(serviceId) {
   return ["api-process", "api-http", "postgres"].includes(serviceId);
 }
 
-async function escalate(serviceId, errorMsg) {
+async function escalate(serviceId, errorMsg, statusCheckOnly = false) {
   log(`[escalate] ${serviceId}: ${errorMsg}`);
   appendEvent({
     type: "escalation",
     service: serviceId,
-    message: canAutoRepair(serviceId)
+    message: statusCheckOnly
+      ? `${serviceId} status checks keep failing, but API HTTP responds — automatic restart skipped`
+      : canAutoRepair(serviceId)
       ? `${serviceId} still failing after auto-repair — manual intervention required`
       : `${serviceId} repeatedly unreachable — no automatic repair available; check the device or connection`,
     detail: errorMsg,
@@ -582,7 +592,9 @@ async function escalate(serviceId, errorMsg) {
     appendEvent({ type: "ai-diagnosis", service: serviceId, message: diagnosis });
   }
 
-  const alertMsg = `[IT] ${serviceId} DOWN: ${errorMsg.slice(0, 80)} — check the shop PC`;
+  const alertMsg = statusCheckOnly
+    ? `[IT] PM2 status check unavailable; API HTTP responds. Restart skipped — check the shop PC`
+    : `[IT] ${serviceId} DOWN: ${errorMsg.slice(0, 80)} — check the shop PC`;
   // Send short alert via WhatsApp + SMS fallback; then send the AI diagnosis as a
   // follow-up WhatsApp message (WA supports long text; SMS is capped at 160 chars).
   await sendAlert(alertMsg).catch(() => {});
@@ -630,7 +642,7 @@ async function poll() {
     })
   );
 
-  for (const { id, label, ok, error, details } of rawResults) {
+  for (const { id, label, ok, error, details, checkUnavailable } of rawResults) {
     if (!state[id]) state[id] = { failCount: 0, repairCount: 0 };
     const s = state[id];
 
@@ -649,18 +661,23 @@ async function poll() {
       }
     } else {
       s.failCount++;
-      const err = error ?? "check failed";
+      const skipRestart = id === "api-process" && checkUnavailable === true
+        && rawResults.some(result => result.id === "api-http" && result.ok === true);
+      const err = skipRestart
+        ? `${error}; API HTTP check passed — restart skipped`
+        : (error ?? "check failed");
       log(`[fail:${s.failCount}] ${id}: ${err}`);
       appendEvent({ type: "fail", service: id, message: err, failCount: s.failCount });
 
-      if (canAutoRepair(id) && (s.failCount === 1 || s.failCount === 2)) {
+      if (!skipRestart && canAutoRepair(id) && (s.failCount === 1 || s.failCount === 2)) {
         // First two consecutive failures → attempt auto-repair
         s.repairCount++;
         await attemptRepair(id);
       } else if (s.failCount === 3 || (s.failCount > 3 && s.failCount % 10 === 0)) {
         // Still failing after two repair attempts → escalate
         // Also re-escalates every 10 polls (~5 min) so alerts don't go silent
-        await escalate(id, err);
+        if (skipRestart) await escalate(id, err, true);
+        else await escalate(id, err);
       }
     }
 

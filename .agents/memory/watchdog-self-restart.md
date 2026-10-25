@@ -17,4 +17,10 @@ description: Monitor auto-repair on the mini PC must target only the API app, ne
 
 **How to apply:** Distinguish the restart trigger from the reason memory grows. Investigate memory usage and coordinate recovery grace periods rather than blindly increasing memory limits or treating every recovery event as a root-cause fix.
 
+**Related rule (status-query failures):** An unavailable PM2 status query is not proof of an API outage; preserve the warning without restarting solely for that failure when the independent HTTP check responds.
+
+**Why:** Correlated shop monitor and PM2 logs showed repeated status-command failures immediately triggering API restarts, without corresponding HTTP failures. Earlier memory-limit restarts were a separate pattern; do not assume that earlier cause explains later incidents.
+
+**How to apply:** Distinguish unknown process status from a confirmed stopped process. Log safe command metadata, never raw jlist output (it includes environment secrets). Keep actual HTTP-failure recovery intact. This narrow safeguard does not implement startup grace periods or shared restart cooldowns.
+
 **Related rule (offline resilience):** frontends must never load fonts (or any render-blocking resource) from external CDNs — a Google Fonts link caused a blank white screen on the mini PC when shop internet was down. Fonts are self-hosted woff2 in each app's `src/fonts/` with `@font-face` in CSS (Vite rebases relative urls per base path; don't use %BASE_URL% in index.html — it doesn't get a trailing slash for sub-path apps like /cedar).

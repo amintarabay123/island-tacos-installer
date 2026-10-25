@@ -7,7 +7,7 @@ const source = readFileSync(resolve(process.cwd(), "../local-install/monitor.mjs
 const policy = source.slice(source.indexOf("function canAutoRepair("), source.indexOf("async function escalate("));
 const pollCode = source.slice(source.indexOf("const state = {};"), source.indexOf("// ── Log-viewer HTTP server"));
 
-function harness(disabled = false) {
+function harness(disabled = false, pmResult: any = { ok: true }) {
   let failing = true;
   const events: any[] = [];
   const repairs = vi.fn();
@@ -19,7 +19,7 @@ function harness(disabled = false) {
     log: () => {}, API_PORT: "3001", CLOUD_URL: "https://example.test",
     PRINTER_IP: "192.0.2.1", PRINTER_PORT: 9100,
     SMS_GW_URL: "http://sms.test", SMS_DISABLED: disabled,
-    checkPm2: async () => ({ ok: true }),
+    checkPm2: async () => pmResult,
     checkPostgres: async () => ({ ok: true }),
     checkDisk: async () => ({ ok: true }),
     checkHttp: http,
@@ -36,6 +36,39 @@ function harness(disabled = false) {
 }
 
 describe("Device monitor reporting", () => {
+  it("does not restart for unavailable PM2 status when HTTP responds, but retains warnings", async () => {
+    const h = harness(false, { ok: false, checkUnavailable: true, error: "pm2 query unavailable" });
+    await h.poll(); await h.poll(); await h.poll();
+    expect(h.repairs).not.toHaveBeenCalled();
+    expect(h.events.some(e => e.service === "api-process" && e.message.includes("restart skipped"))).toBe(true);
+    expect(h.saved.find(s => s.id === "api-process").ok).toBe(false);
+    expect(h.escalation).toHaveBeenCalledWith("api-process", expect.stringContaining("API HTTP check passed"), true);
+  });
+  it("preserves recovery when HTTP also fails", async () => {
+    const h = harness(false, { ok: false, checkUnavailable: true });
+    h.http.mockResolvedValue({ ok: false });
+    await h.poll();
+    expect(h.repairs).toHaveBeenCalledWith("api-process");
+    expect(h.repairs).toHaveBeenCalledWith("api-http");
+  });
+  it("does not suppress confirmed process-state failures", async () => {
+    const h = harness(false, { ok: false, error: "PM2 status=errored" });
+    await h.poll();
+    expect(h.repairs).toHaveBeenCalledWith("api-process");
+  });
+  it("classifies command/parse failures without exposing command output", async () => {
+    const checkCode = source.slice(source.indexOf("async function checkPm2()"), source.indexOf("/**\n * PostgreSQL health"));
+    for (const execAsync of [
+      async () => { throw Object.assign(new Error("sensitive command output"), { code: "ETIMEDOUT", killed: true, signal: "SIGTERM" }); },
+      async () => ({ stdout: "sensitive invalid JSON" }),
+    ]) {
+      const check = runInNewContext(`${checkCode}\ncheckPm2`, { execAsync });
+      const result = await check();
+      expect(result.checkUnavailable).toBe(true);
+      expect(result.error).not.toContain("sensitive");
+      expect(result.error).toContain("timeoutMs");
+    }
+  });
   it("disables local SMS in both processes even with stale SMS configuration", () => {
     const config = readFileSync(resolve(process.cwd(), "../local-install/ecosystem.config.cjs"), "utf8");
     const module = { exports: {} as any };
