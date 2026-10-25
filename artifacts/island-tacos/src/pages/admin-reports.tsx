@@ -5,6 +5,7 @@ import { adminRoutes } from "@/lib/admin-path";
 import { ArrowLeft, Download, RefreshCw, Calendar, TrendingUp, DollarSign, ShoppingBag, Percent, Printer, Save } from "lucide-react";
 import jsPDF from "jspdf";
 import { ReportPdfPreview, type ReportPdf } from "@/components/report-pdf-preview";
+import { ReportPrintPreview } from "@/components/report-print-preview";
 
 interface SalesReport {
   from: string;
@@ -144,6 +145,7 @@ export default function AdminReports() {
 
   const [pdfGenerating, setPdfGenerating] = useState(false);
   const [pdfPreview, setPdfPreview] = useState<ReportPdf | null>(null);
+  const [printPreview, setPrintPreview] = useState<string | null>(null);
 
   /** Builds the shared summary HTML used by both print and PDF export */
   // Strip emoji and non-Latin characters so PDF fonts render correctly
@@ -349,11 +351,7 @@ export default function AdminReports() {
   const handlePrint = () => {
     const html = buildSummaryHTML();
     if (!html) return;
-    const win = window.open("", "_blank", "width=800,height=700");
-    if (!win) return;
-    win.document.write(html);
-    win.document.close();
-    win.onload = () => { win.focus(); win.print(); };
+    setPrintPreview(html);
   };
 
   const handleDownloadPDF = () => {
@@ -637,6 +635,7 @@ export default function AdminReports() {
   return (
     <div style={{ minHeight:"100dvh", background:"#16172b", color:"#e8eaf6" }}>
       <ReportPdfPreview report={pdfPreview} onClose={() => setPdfPreview(null)} />
+      {printPreview && <ReportPrintPreview html={printPreview} onClose={() => setPrintPreview(null)} />}
       <style>{`
         @media print {
           .no-print { display: none !important; }

@@ -27,3 +27,4 @@
 - [Remote reporting goal](remote-reporting-goal.md) — Island Tacos needs current local sales in the online admin without interfering with daily operations.
 - [Z-out payment categories](z-out-payment-categories.md) — user wants Online payments alongside Cash, Card, and ATH Mobile.
 - [POS start date](pos-start-date.md) — likely March 27, 2026, based on the user's review of local reports; not a confirmed launch date.
+- [Report preview navigation](report-preview-navigation.md) — installed iPhone admin needs in-app Back controls on both Print and Download PDF paths.

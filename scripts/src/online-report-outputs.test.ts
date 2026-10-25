@@ -7,6 +7,22 @@ import { runInNewContext } from "node:vm";
 const source = readFileSync(resolve(process.cwd(), "../artifacts/island-tacos/src/pages/admin-reports.tsx"), "utf8");
 const backend = readFileSync(resolve(process.cwd(), "../artifacts/api-server/src/routes/reports.ts"), "utf8");
 describe("Online payments across report outputs", () => {
+  it("opens Print inside Reports instead of navigating to an unclosable window", () => {
+    const handler = source.slice(source.indexOf("const handlePrint ="), source.indexOf("const handleDownloadPDF ="));
+    const setPrintPreview = (html: string) => { result = html; };
+    let result: string | null = null;
+    runInNewContext(`${handler}\nhandlePrint();`, {
+      buildSummaryHTML: () => "<html>unchanged report</html>", setPrintPreview,
+      window: { open: () => { throw new Error("Must not open a new window"); } },
+    });
+    expect(result).toBe("<html>unchanged report</html>");
+    expect(source).toContain('onClose={() => setPrintPreview(null)}');
+    const preview = readFileSync(resolve(process.cwd(), "../artifacts/island-tacos/src/components/report-print-preview.tsx"), "utf8");
+    expect(preview).toContain("Back to Reports");
+    expect(preview).toContain("target.print()");
+    expect(preview).toContain("srcDoc={html}");
+    expect(preview).toContain("disabled={!ready}");
+  });
   it("uses the same reporting buckets as the Z-out", () => {
     expect(backend).toContain("getShiftPaymentTotals(paidOrders, await getApprovedOnlineCodes(paidOrders))");
     const shifts = readFileSync(resolve(process.cwd(), "../artifacts/api-server/src/routes/shifts.ts"), "utf8");
