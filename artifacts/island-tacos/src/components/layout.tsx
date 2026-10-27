@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { useCart } from "@/lib/cart-context";
+import { useCart, getCartLineKey } from "@/lib/cart-context";
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { ShoppingBag, Menu, X, Plus, Minus, Trash2, RefreshCw } from "lucide-react";
 import { ScrollArea } from "@/components/ui/scroll-area";
@@ -186,7 +186,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                   ) : (
                     <div style={{ display: "flex", flexDirection: "column", gap: 20 }}>
                       {items.map((item) => (
-                        <div key={item.menuItem.id} style={{ display: "flex", gap: 12 }}>
+                        <div key={getCartLineKey(item)} style={{ display: "flex", gap: 12 }}>
                           <div style={{ width: 56, height: 56, flexShrink: 0, borderRadius: 10, background: "rgba(255,255,255,0.06)", overflow: "hidden" }}>
                             {item.menuItem.imageUrl ? (
                               <img src={item.menuItem.imageUrl} alt={item.menuItem.name} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
@@ -213,14 +213,14 @@ export function Layout({ children }: { children: React.ReactNode }) {
                               <div style={{ display: "flex", alignItems: "center", gap: 0, border: `1px solid rgba(255,255,255,0.1)`, borderRadius: 8 }}>
                                 <button
                                   style={{ width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer", color: TM, borderRadius: "8px 0 0 8px" }}
-                                  onClick={() => updateQuantity(item.menuItem.id, item.quantity - 1)}
+                                  onClick={() => updateQuantity(item.menuItem.id, item.quantity - 1, getCartLineKey(item))}
                                 >
                                   <Minus style={{ width: 12, height: 12 }} />
                                 </button>
                                 <span style={{ width: 24, textAlign: "center", fontSize: 12, fontWeight: 600, color: TP }}>{item.quantity}</span>
                                 <button
                                   style={{ width: 28, height: 28, display: "flex", alignItems: "center", justifyContent: "center", background: "none", border: "none", cursor: "pointer", color: TM, borderRadius: "0 8px 8px 0" }}
-                                  onClick={() => updateQuantity(item.menuItem.id, item.quantity + 1)}
+                                  onClick={() => updateQuantity(item.menuItem.id, item.quantity + 1, getCartLineKey(item))}
                                 >
                                   <Plus style={{ width: 12, height: 12 }} />
                                 </button>
@@ -229,7 +229,7 @@ export function Layout({ children }: { children: React.ReactNode }) {
                                 style={{ background: "none", border: "none", cursor: "pointer", color: MU, display: "flex", padding: 4, borderRadius: 6, transition: "color 0.15s" }}
                                 onMouseEnter={e => { e.currentTarget.style.color = "#ff453a"; }}
                                 onMouseLeave={e => { e.currentTarget.style.color = MU; }}
-                                onClick={() => removeItem(item.menuItem.id)}
+                                onClick={() => removeItem(item.menuItem.id, getCartLineKey(item))}
                               >
                                 <Trash2 style={{ width: 14, height: 14 }} />
                               </button>

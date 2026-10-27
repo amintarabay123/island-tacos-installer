@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Separator } from "@/components/ui/separator";
 import { Button } from "@/components/ui/button";
+import { YourUsual } from "@/components/your-usual";
+import type { UsualSuggestion, MenuItem } from "@workspace/api-client-react";
 import { ArrowRight, Clock, MapPin, Plus, Minus, Loader2 } from "lucide-react";
 
 interface ModifierOption {
@@ -59,6 +61,8 @@ export default function Home() {
   const [selectedModifiers, setSelectedModifiers] = useState<Record<string, Record<string, number>>>({});
   const [loadingModifiers, setLoadingModifiers] = useState(false);
   const [showNotes, setShowNotes] = useState(false);
+  const [modifierLoadError, setModifierLoadError] = useState<string | null>(null);
+  const [usualError, setUsualError] = useState<string | null>(null);
   const [brokenImages, setBrokenImages] = useState<Set<number>>(new Set());
   const handleImgError = (id: number) => setBrokenImages(prev => new Set(prev).add(id));
 
@@ -157,7 +161,7 @@ export default function Home() {
 
   const handleAddToCart = () => {
     if (!selectedItem) return;
-    if (modifierValidationError) return;
+    if (modifierValidationError || loadingModifiers || modifierLoadError) return;
     const modifierSelections: ModifierSelection[] = [];
     for (const group of modifierGroups) {
       const selected = selectedModifiers[group.loyverseId];
@@ -179,8 +183,10 @@ export default function Home() {
     setShowNotes(false);
   };
 
-  const openItemModal = async (item: any) => {
+  const openItemModal = async (item: any, prefill?: UsualSuggestion) => {
     if (item.available === false) return;
+    setModifierLoadError(null);
+    setUsualError(null);
     setBrokenImages(prev => { const next = new Set(prev); next.delete(item.id); return next; });
     setSelectedItem(item);
     setQuantity(1);
@@ -188,15 +194,46 @@ export default function Home() {
     setModifierGroups([]);
     setSelectedModifiers({});
     setShowNotes(false);
+    if (prefill) {
+      setQuantity(prefill.quantity);
+      setNotes(prefill.notes ?? "");
+      setShowNotes(!!prefill.notes);
+    }
     setLoadingModifiers(true);
     try {
-      const res = await fetch(`/api/menu/items/${item.id}/modifiers`);
-      if (res.ok) {
-        const mods: ModifierGroup[] = await res.json();
-        setModifierGroups(mods);
+      const res = await fetch(`${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/menu/items/${item.id}/modifiers`);
+      if (!res.ok) throw new Error("modifiers");
+      const mods: ModifierGroup[] = await res.json();
+      if (prefill) {
+        // Map every saved selection onto the live groups; never drop one silently.
+        const sel: Record<string, Record<string, number>> = {};
+        for (const m of prefill.modifierSelections) {
+          const g = mods.find(x => x.loyverseId === m.modifierId);
+          const o = g?.options.find(x => x.id === m.optionId);
+          if (!g || !o) throw new Error(`"${m.name}" is no longer offered for this item.`);
+          if (o.name !== m.name) throw new Error(`"${m.name}" has changed on the menu (now "${o.name}").`);
+          if (Math.abs(o.price - m.price) > 0.0001) throw new Error(`The price of "${o.name}" has changed. Please review it.`);
+          sel[g.loyverseId] = { ...(sel[g.loyverseId] ?? {}) };
+          sel[g.loyverseId][o.id] = (sel[g.loyverseId][o.id] ?? 0) + 1;
+          const maxQty = o.allowMultiple ? (o.maxQuantity ?? 1) : 1;
+          if (sel[g.loyverseId][o.id] > maxQty) throw new Error(`"${o.name}" can now be chosen at most ${maxQty} time${maxQty > 1 ? "s" : ""}.`);
+        }
+        for (const g of mods) {
+          const total = Object.values(sel[g.loyverseId] ?? {}).reduce((a, b) => a + b, 0);
+          if (g.maxSelections !== null && total > g.maxSelections) throw new Error(`"${g.name}" now allows at most ${g.maxSelections} selection${g.maxSelections !== 1 ? "s" : ""}.`);
+          if ((g.required && total === 0) || total < g.minSelections) throw new Error(`"${g.name}" now needs a different selection.`);
+        }
+        setSelectedModifiers(sel);
       }
-    } catch {
-      // silently ignore
+      setModifierGroups(mods);
+    } catch (e) {
+      if (prefill) {
+        setSelectedItem(null);
+        setUsualError(e instanceof Error && e.message !== "modifiers" && !(e instanceof TypeError)
+          ? e.message : "Couldn't load options for your usual. Please try again.");
+      } else {
+        setModifierLoadError("Couldn't load options for this item. Close and try again.");
+      }
     } finally {
       setLoadingModifiers(false);
     }
@@ -476,6 +513,18 @@ export default function Home() {
               : `We're open ${storeOpenTime} – ${storeCloseOrdersAt} · You can still browse the menu`}
           </p>
         </div>
+      )}
+
+      {/* ── Your usual ───────────────────────────────────────────────────────── */}
+      <YourUsual
+        onAdd={(item: MenuItem, u: UsualSuggestion) => {
+          setUsualError(null);
+          addItem(item, u.quantity, u.notes || undefined, u.modifierSelections.length > 0 ? u.modifierSelections.map(m => ({ ...m })) : undefined);
+        }}
+        onCustomize={(item: MenuItem, u: UsualSuggestion) => { void openItemModal(item, u); }}
+      />
+      {usualError && (
+        <p data-testid="status-usual-customize-error" role="status" style={{ maxWidth: 1200, margin: "10px auto 0", padding: "0 24px", fontSize: 12, color: "#fcd34d" }}>{usualError}</p>
       )}
 
       {/* ── Best Sellers ──────────────────────────────────────────────────────── */}
@@ -788,7 +837,10 @@ export default function Home() {
 
             {/* Sticky footer */}
             <div className="shrink-0 border-t border-border px-6 py-4">
-              {modifierValidationError && (
+              {modifierLoadError && (
+                <p className="text-xs text-red-500 mb-3 text-center">{modifierLoadError}</p>
+              )}
+              {modifierValidationError && !loadingModifiers && (
                 <p className="text-xs text-red-500 mb-3 text-center">{modifierValidationError}</p>
               )}
               <div className="flex items-center gap-4">
@@ -810,7 +862,7 @@ export default function Home() {
                 <Button
                   className="flex-1 h-11 font-semibold rounded-full"
                   onClick={handleAddToCart}
-                  disabled={!!modifierValidationError}
+                  disabled={!!modifierValidationError || loadingModifiers || !!modifierLoadError}
                   title={modifierValidationError ?? undefined}
                 >
                   Add {quantity > 1 && `${quantity} × `}— ${((selectedItem.price + extraPrice) * quantity).toFixed(2)}

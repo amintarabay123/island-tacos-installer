@@ -21,6 +21,26 @@ tags:
     description: Per-store identity / brand / contact settings (one row per tenant)
 
 paths:
+  /account/usuals:
+    get:
+      operationId: getMyUsuals
+      tags: [orders]
+      summary: Automatically learned repeat items for the authenticated customer's verified email
+      responses:
+        "200":
+          description: Up to three repeat configurations, checked against the current menu
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/UsualSuggestion"
+        "401":
+          description: Sign-in required
+        "403":
+          description: Verified primary email required
+        "503":
+          description: Suggestions temporarily unavailable
   /healthz:
     get:
       operationId: healthCheck
@@ -569,6 +589,45 @@ paths:
 
 components:
   schemas:
+    UsualModifier:
+      type: object
+      required: [modifierId, optionId, name, price]
+      properties:
+        modifierId:
+          type: string
+        optionId:
+          type: string
+        name:
+          type: string
+        price:
+          type: number
+    UsualSuggestion:
+      type: object
+      required: [key, name, quantity, notes, modifierSelections, orderCount, lastOrderedAt, menuItem, unavailableReason]
+      properties:
+        key:
+          type: string
+        name:
+          type: string
+        quantity:
+          type: integer
+        notes:
+          type: string
+        modifierSelections:
+          type: array
+          items:
+            $ref: "#/components/schemas/UsualModifier"
+        orderCount:
+          type: integer
+        lastOrderedAt:
+          type: string
+          format: date-time
+        menuItem:
+          anyOf:
+            - $ref: "#/components/schemas/MenuItem"
+            - type: "null"
+        unavailableReason:
+          type: [string, "null"]
     HealthStatus:
       type: object
       properties:

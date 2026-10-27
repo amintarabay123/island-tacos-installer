@@ -8,6 +8,22 @@ export interface ModifierSelection {
   price: number;
 }
 
+/** Stable identity of a cart line: item id + sorted modifier ids (duplicates kept as counts) + normalized notes. */
+export function cartLineKey(menuItemId: number, modifierSelections?: ModifierSelection[], notes?: string): string {
+  const counts: Record<string, number> = {};
+  for (const m of modifierSelections ?? []) {
+    const k = `${m.modifierId}:${m.optionId}`;
+    counts[k] = (counts[k] ?? 0) + 1;
+  }
+  const mods = Object.keys(counts).sort().map(k => `${k}x${counts[k]}`);
+  const n = (notes ?? "").trim().replace(/\s+/g, " ");
+  return JSON.stringify([menuItemId, mods, n]);
+}
+
+export function getCartLineKey(i: CartItem): string {
+  return cartLineKey(i.menuItem.id, i.modifierSelections, i.notes);
+}
+
 export interface CartItem {
   menuItem: MenuItem;
   quantity: number;
@@ -18,8 +34,10 @@ export interface CartItem {
 interface CartContextType {
   items: CartItem[];
   addItem: (item: MenuItem, quantity: number, notes?: string, modifierSelections?: ModifierSelection[]) => void;
-  removeItem: (menuItemId: number) => void;
-  updateQuantity: (menuItemId: number, quantity: number) => void;
+  /** Without lineKey, removes every line for the item (legacy behavior). */
+  removeItem: (menuItemId: number, lineKey?: string) => void;
+  /** Without lineKey, updates every line for the item (legacy behavior). */
+  updateQuantity: (menuItemId: number, quantity: number, lineKey?: string) => void;
   clearCart: () => void;
   subtotal: number;
   tax: number;
@@ -45,42 +63,31 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
   const addItem = (menuItem: MenuItem, quantity: number, notes?: string, modifierSelections?: ModifierSelection[]) => {
     setItems((prev) => {
-      const modsKey = JSON.stringify(
-        (modifierSelections ?? []).map(m => `${m.modifierId}:${m.optionId}`).sort()
-      );
-      const existing = prev.find((i) => {
-        if (i.menuItem.id !== menuItem.id) return false;
-        const existingModsKey = JSON.stringify(
-          (i.modifierSelections ?? []).map(m => `${m.modifierId}:${m.optionId}`).sort()
-        );
-        return existingModsKey === modsKey;
-      });
-      if (existing) {
-        return prev.map((i) => {
-          const existingModsKey = JSON.stringify(
-            (i.modifierSelections ?? []).map(m => `${m.modifierId}:${m.optionId}`).sort()
-          );
-          return i.menuItem.id === menuItem.id && existingModsKey === modsKey
-            ? { ...i, quantity: i.quantity + quantity }
-            : i;
-        });
+      const key = cartLineKey(menuItem.id, modifierSelections, notes);
+      if (prev.some(i => getCartLineKey(i) === key)) {
+        return prev.map(i => (getCartLineKey(i) === key
+          ? { ...i, menuItem, modifierSelections, quantity: i.quantity + quantity }
+          : i));
       }
       return [...prev, { menuItem, quantity, notes, modifierSelections }];
     });
   };
 
-  const removeItem = (menuItemId: number) => {
-    setItems((prev) => prev.filter((i) => i.menuItem.id !== menuItemId));
+  const matches = (i: CartItem, menuItemId: number, lineKey?: string) =>
+    i.menuItem.id === menuItemId && (lineKey === undefined || getCartLineKey(i) === lineKey);
+
+  const removeItem = (menuItemId: number, lineKey?: string) => {
+    setItems((prev) => prev.filter((i) => !matches(i, menuItemId, lineKey)));
   };
 
-  const updateQuantity = (menuItemId: number, quantity: number) => {
+  const updateQuantity = (menuItemId: number, quantity: number, lineKey?: string) => {
     if (quantity <= 0) {
-      removeItem(menuItemId);
+      removeItem(menuItemId, lineKey);
       return;
     }
     setItems((prev) =>
       prev.map((i) =>
-        i.menuItem.id === menuItemId ? { ...i, quantity } : i
+        matches(i, menuItemId, lineKey) ? { ...i, quantity } : i
       )
     );
   };

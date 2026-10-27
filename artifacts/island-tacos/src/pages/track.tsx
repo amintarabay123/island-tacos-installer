@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { useTrackOrder, getTrackOrderQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { CheckCircle2, Clock, ChefHat, Package, XCircle, ArrowRight, Loader2, UserCircle, History, LogOut, Pencil, Check } from "lucide-react";
+import { AccountInvite } from "@/components/account-invite";
 import { getCustomer, saveCustomer, clearCustomer, getLastOrder, type CustomerProfile } from "@/lib/customer-account";
 
 // ── IL Palette ────────────────────────────────────────────────────────────────
@@ -298,6 +299,7 @@ export default function TrackOrder() {
               {(isReady || isDone) ? "Order Again" : "Back to Menu"} <ArrowRight style={{ width: 16, height: 16 }} />
             </Link>
             <TrackLink label="Track order" code={code} />
+            <AccountInvite code={confirmationCode} />
           </div>
         }
       />
@@ -324,6 +326,7 @@ export default function TrackOrder() {
             Back to Menu <ArrowRight style={{ width: 16, height: 16 }} />
           </Link>
           <TrackLink label="Refresh status" code={code} />
+          <AccountInvite code={confirmationCode} />
         </div>
       }
     />

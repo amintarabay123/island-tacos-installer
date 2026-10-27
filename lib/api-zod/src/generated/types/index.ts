@@ -53,3 +53,5 @@ export * from "./updateOrderStatusBodyActualPaymentMethod";
 export * from "./updateOrderStatusBodyPaymentStatus";
 export * from "./updateOrderStatusBodyStatus";
 export * from "./updateStoreSettingsBody";
+export * from "./usualModifier";
+export * from "./usualSuggestion";

@@ -8,6 +8,47 @@
 import * as zod from "zod";
 
 /**
+ * @summary Automatically learned repeat items for the authenticated customer's verified email
+ */
+export const GetMyUsualsResponseItem = zod.object({
+  key: zod.string(),
+  name: zod.string(),
+  quantity: zod.number(),
+  notes: zod.string(),
+  modifierSelections: zod.array(
+    zod.object({
+      modifierId: zod.string(),
+      optionId: zod.string(),
+      name: zod.string(),
+      price: zod.number(),
+    }),
+  ),
+  orderCount: zod.number(),
+  lastOrderedAt: zod.coerce.date(),
+  menuItem: zod.union([
+    zod.object({
+      id: zod.number(),
+      categoryId: zod.number(),
+      name: zod.string(),
+      description: zod.string().nullish(),
+      price: zod.number(),
+      imageUrl: zod.string().nullish(),
+      posImageUrl: zod.string().nullish(),
+      available: zod.boolean(),
+      popular: zod.boolean(),
+      spicy: zod.boolean(),
+      vegetarian: zod.boolean(),
+      openPrice: zod.boolean(),
+      hiddenOnline: zod.boolean(),
+      createdAt: zod.coerce.date(),
+    }),
+    zod.null(),
+  ]),
+  unavailableReason: zod.string().nullable(),
+});
+export const GetMyUsualsResponse = zod.array(GetMyUsualsResponseItem);
+
+/**
  * @summary Health check
  */
 export const HealthCheckResponse = zod.object({

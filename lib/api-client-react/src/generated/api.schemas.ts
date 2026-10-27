@@ -5,6 +5,46 @@
  * Island Tacos Online Ordering API
  * OpenAPI spec version: 0.1.0
  */
+export interface UsualModifier {
+  modifierId: string;
+  optionId: string;
+  name: string;
+  price: number;
+}
+
+export interface MenuItem {
+  id: number;
+  categoryId: number;
+  name: string;
+  /** @nullable */
+  description?: string | null;
+  price: number;
+  /** @nullable */
+  imageUrl?: string | null;
+  /** @nullable */
+  posImageUrl?: string | null;
+  available: boolean;
+  popular: boolean;
+  spicy: boolean;
+  vegetarian: boolean;
+  openPrice: boolean;
+  hiddenOnline: boolean;
+  createdAt: string;
+}
+
+export interface UsualSuggestion {
+  key: string;
+  name: string;
+  quantity: number;
+  notes: string;
+  modifierSelections: UsualModifier[];
+  orderCount: number;
+  lastOrderedAt: string;
+  menuItem: MenuItem | null;
+  /** @nullable */
+  unavailableReason: string | null;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -43,26 +83,6 @@ export interface UpdateMenuCategoryBody {
   icon?: string | null;
   sortOrder?: number;
   sendToKds?: boolean;
-}
-
-export interface MenuItem {
-  id: number;
-  categoryId: number;
-  name: string;
-  /** @nullable */
-  description?: string | null;
-  price: number;
-  /** @nullable */
-  imageUrl?: string | null;
-  /** @nullable */
-  posImageUrl?: string | null;
-  available: boolean;
-  popular: boolean;
-  spicy: boolean;
-  vegetarian: boolean;
-  openPrice: boolean;
-  hiddenOnline: boolean;
-  createdAt: string;
 }
 
 export interface CreateMenuItemBody {
