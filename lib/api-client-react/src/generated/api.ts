@@ -35,6 +35,9 @@ import type {
   Order,
   PaymentResult,
   PaymentSession,
+  ShiftWhatsAppConfig,
+  ShiftWhatsAppRetry,
+  ShiftWhatsAppState,
   StoreSettings,
   UpdateMenuCategoryBody,
   UpdateMenuItemBody,
@@ -51,6 +54,254 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Admin-only local closing report delivery settings and recent jobs
+ */
+export const getGetShiftWhatsAppUrl = () => {
+  return `/api/shift-whatsapp`;
+};
+
+export const getShiftWhatsApp = async (
+  options?: RequestInit,
+): Promise<ShiftWhatsAppState> => {
+  return customFetch<ShiftWhatsAppState>(getGetShiftWhatsAppUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetShiftWhatsAppQueryKey = () => {
+  return [`/api/shift-whatsapp`] as const;
+};
+
+export const getGetShiftWhatsAppQueryOptions = <
+  TData = Awaited<ReturnType<typeof getShiftWhatsApp>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getShiftWhatsApp>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetShiftWhatsAppQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getShiftWhatsApp>>
+  > = ({ signal }) => getShiftWhatsApp({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getShiftWhatsApp>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetShiftWhatsAppQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getShiftWhatsApp>>
+>;
+export type GetShiftWhatsAppQueryError = ErrorType<unknown>;
+
+/**
+ * @summary Admin-only local closing report delivery settings and recent jobs
+ */
+
+export function useGetShiftWhatsApp<
+  TData = Awaited<ReturnType<typeof getShiftWhatsApp>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getShiftWhatsApp>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetShiftWhatsAppQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Admin-only configure local closing report delivery
+ */
+export const getUpdateShiftWhatsAppUrl = () => {
+  return `/api/shift-whatsapp`;
+};
+
+export const updateShiftWhatsApp = async (
+  shiftWhatsAppConfig: ShiftWhatsAppConfig,
+  options?: RequestInit,
+): Promise<ShiftWhatsAppConfig> => {
+  return customFetch<ShiftWhatsAppConfig>(getUpdateShiftWhatsAppUrl(), {
+    ...options,
+    method: "PATCH",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(shiftWhatsAppConfig),
+  });
+};
+
+export const getUpdateShiftWhatsAppMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateShiftWhatsApp>>,
+    TError,
+    { data: BodyType<ShiftWhatsAppConfig> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof updateShiftWhatsApp>>,
+  TError,
+  { data: BodyType<ShiftWhatsAppConfig> },
+  TContext
+> => {
+  const mutationKey = ["updateShiftWhatsApp"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof updateShiftWhatsApp>>,
+    { data: BodyType<ShiftWhatsAppConfig> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return updateShiftWhatsApp(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type UpdateShiftWhatsAppMutationResult = NonNullable<
+  Awaited<ReturnType<typeof updateShiftWhatsApp>>
+>;
+export type UpdateShiftWhatsAppMutationBody = BodyType<ShiftWhatsAppConfig>;
+export type UpdateShiftWhatsAppMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Admin-only configure local closing report delivery
+ */
+export const useUpdateShiftWhatsApp = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof updateShiftWhatsApp>>,
+    TError,
+    { data: BodyType<ShiftWhatsAppConfig> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof updateShiftWhatsApp>>,
+  TError,
+  { data: BodyType<ShiftWhatsAppConfig> },
+  TContext
+> => {
+  return useMutation(getUpdateShiftWhatsAppMutationOptions(options));
+};
+
+/**
+ * @summary Admin-only retry with explicit duplicate-risk acknowledgement
+ */
+export const getRetryShiftWhatsAppUrl = (shiftId: number) => {
+  return `/api/shift-whatsapp/${shiftId}/retry`;
+};
+
+export const retryShiftWhatsApp = async (
+  shiftId: number,
+  shiftWhatsAppRetry: ShiftWhatsAppRetry,
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getRetryShiftWhatsAppUrl(shiftId), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(shiftWhatsAppRetry),
+  });
+};
+
+export const getRetryShiftWhatsAppMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retryShiftWhatsApp>>,
+    TError,
+    { shiftId: number; data: BodyType<ShiftWhatsAppRetry> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof retryShiftWhatsApp>>,
+  TError,
+  { shiftId: number; data: BodyType<ShiftWhatsAppRetry> },
+  TContext
+> => {
+  const mutationKey = ["retryShiftWhatsApp"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof retryShiftWhatsApp>>,
+    { shiftId: number; data: BodyType<ShiftWhatsAppRetry> }
+  > = (props) => {
+    const { shiftId, data } = props ?? {};
+
+    return retryShiftWhatsApp(shiftId, data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RetryShiftWhatsAppMutationResult = NonNullable<
+  Awaited<ReturnType<typeof retryShiftWhatsApp>>
+>;
+export type RetryShiftWhatsAppMutationBody = BodyType<ShiftWhatsAppRetry>;
+export type RetryShiftWhatsAppMutationError = ErrorType<unknown>;
+
+/**
+ * @summary Admin-only retry with explicit duplicate-risk acknowledgement
+ */
+export const useRetryShiftWhatsApp = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof retryShiftWhatsApp>>,
+    TError,
+    { shiftId: number; data: BodyType<ShiftWhatsAppRetry> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof retryShiftWhatsApp>>,
+  TError,
+  { shiftId: number; data: BodyType<ShiftWhatsAppRetry> },
+  TContext
+> => {
+  return useMutation(getRetryShiftWhatsAppMutationOptions(options));
+};
 
 /**
  * @summary Automatically learned repeat items for the authenticated customer's verified email

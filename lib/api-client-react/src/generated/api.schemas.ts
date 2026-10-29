@@ -5,6 +5,38 @@
  * Island Tacos Online Ordering API
  * OpenAPI spec version: 0.1.0
  */
+export interface ShiftWhatsAppRetry {
+  confirmPossibleDuplicate: boolean;
+}
+
+export type ShiftWhatsAppConfigLanguage =
+  (typeof ShiftWhatsAppConfigLanguage)[keyof typeof ShiftWhatsAppConfigLanguage];
+
+export const ShiftWhatsAppConfigLanguage = {
+  en: "en",
+  en_US: "en_US",
+} as const;
+
+export interface ShiftWhatsAppConfig {
+  enabled: boolean;
+  recipient: string;
+  language: ShiftWhatsAppConfigLanguage;
+}
+
+export interface ShiftWhatsAppJob {
+  shiftId: number;
+  state: string;
+  attempts: number;
+  message: string;
+  updatedAt: string;
+}
+
+export interface ShiftWhatsAppState {
+  local: boolean;
+  config: ShiftWhatsAppConfig;
+  jobs: ShiftWhatsAppJob[];
+}
+
 export interface UsualModifier {
   modifierId: string;
   optionId: string;

@@ -8,6 +8,7 @@ import { startOrderReminderJob } from "./lib/order-reminders";
 import { startPlacetopayPoller, startPlacetopayReconciler } from "./lib/placetopay-poller";
 import { pullMenuFromCloud } from "./routes/sync";
 import { pool, db, menuCategoriesTable } from "@workspace/db";
+import { startShiftReportWorker } from "./lib/shift-whatsapp";
 
 // Keep the server alive through unhandled errors — log them and continue.
 // Without these handlers Node.js 24 exits immediately on any uncaught async error,
@@ -83,6 +84,7 @@ app.listen(port, (err) => {
   // Pull online orders from cloud into local DB every 5 s (local mode only).
   // Enabled when SYNC_TARGET_URL + SYNC_SECRET are set in .env.
   startOnlineOrdersSync();
+  startShiftReportWorker();
   startOrderReminderJob();
   startPlacetopayPoller();
   startPlacetopayReconciler();

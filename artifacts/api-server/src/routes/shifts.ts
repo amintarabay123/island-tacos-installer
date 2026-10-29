@@ -3,8 +3,10 @@ import { eq, isNull, desc, gte, lte, and, sql } from "drizzle-orm";
 import { db, shiftsTable, cashTransactionsTable, ordersTable, refundsTable } from "@workspace/db";
 import { getShiftPaymentTotals } from "../lib/shift-payment-totals";
 import { getApprovedOnlineCodes } from "../lib/report-payment-evidence";
+import { getShiftQueue, reportLinesSchema, shiftWhatsAppLocal } from "../lib/shift-whatsapp";
 
 const router: IRouter = Router();
+const closingShifts = new Set<number>();
 
 function parseDecimal(v: unknown) { return parseFloat((v as string) ?? "0") || 0; }
 
@@ -63,16 +65,60 @@ router.post("/shifts", async (req, res): Promise<void> => {
   });
 });
 
-router.patch("/shifts/:id/close", async (req, res): Promise<void> => {
-  const id = parseInt(req.params.id);
+router.patch("/shifts/:id/close", (req, res, next) => {
+  const id = Number(req.params.id);
+  if (closingShifts.has(id)) { res.status(409).json({ error: "This shift is already closing. Please wait." }); return; }
+  closingShifts.add(id);
+  next();
+}, async (req, res): Promise<void> => {
+  const id = Number(req.params.id);
+  try {
+  if (!Number.isSafeInteger(id) || id < 1) { res.status(400).json({ error: "Invalid shift" }); return; }
   const { closingFloat, notes } = req.body as { closingFloat?: number; notes?: string };
+  if (closingFloat != null && (!Number.isFinite(closingFloat) || closingFloat < 0)) {
+    res.status(400).json({ error: "Closing cash must be a non-negative number." }); return;
+  }
+  const [existing] = await db.select().from(shiftsTable).where(eq(shiftsTable.id, id)).limit(1);
+  if (!existing) { res.status(404).json({ error: "Shift not found" }); return; }
+  if (existing.closedAt) {
+    res.json({ ...existing, openingFloat: parseDecimal(existing.openingFloat), closingFloat: existing.closingFloat ? parseDecimal(existing.closingFloat) : null,
+      whatsapp: { state: "unchanged", message: "Shift was already closed. No duplicate report was queued." } });
+    return;
+  }
+  let whatsapp = { state: "unavailable", message: "WhatsApp closing reports are managed on the shop mini PC." };
+  // Persist the exact paper report BEFORE closing, but never fail a close because messaging storage failed.
+  // Staged jobs are sent only after the worker confirms closedAt in the sales database.
+  if (shiftWhatsAppLocal()) {
+    const parsed = reportLinesSchema.safeParse(req.body.closingReportLines);
+    if (!parsed.success) {
+      whatsapp = { state: "not_queued", message: "Shift closed, but no valid report snapshot was available for WhatsApp. Print the Z-out as usual." };
+    } else {
+      try {
+        const queue = getShiftQueue();
+        queue.stage(id, parsed.data);
+        whatsapp = queue.config().enabled
+          ? { state: "queued", message: "Z-out saved for WhatsApp delivery. Printing is available now." }
+          : { state: "paused", message: "Z-out saved. WhatsApp delivery is paused until enabled in Admin Settings after template approval." };
+      } catch (err) {
+        req.log.error({ err, shiftId: id }, "Could not save WhatsApp Z-out; continuing shift close");
+        whatsapp = { state: "not_queued", message: "Shift closed, but the WhatsApp report could not be saved. Print the Z-out as usual." };
+      }
+    }
+  }
   const [shift] = await db
     .update(shiftsTable)
     .set({ closedAt: new Date(), closingFloat: closingFloat != null ? String(closingFloat) : null, notes: notes ?? null })
-    .where(eq(shiftsTable.id, id))
+    .where(and(eq(shiftsTable.id, id), isNull(shiftsTable.closedAt)))
     .returning();
-  if (!shift) { res.status(404).json({ error: "Shift not found" }); return; }
-  res.json({ ...shift, openingFloat: parseDecimal(shift.openingFloat), closingFloat: shift.closingFloat ? parseDecimal(shift.closingFloat) : null });
+  if (!shift) { res.status(409).json({ error: "This shift was already closed. Refresh the POS." }); return; }
+  if (whatsapp.state === "queued" || whatsapp.state === "paused") {
+    try { getShiftQueue().update(id, "queued", whatsapp.message); }
+    catch (err) { req.log.warn({ err, shiftId: id }, "Z-out remains staged; worker will recover after checking shift closure"); }
+  }
+  res.json({ ...shift, openingFloat: parseDecimal(shift.openingFloat), closingFloat: shift.closingFloat ? parseDecimal(shift.closingFloat) : null, whatsapp });
+  } finally {
+    closingShifts.delete(id);
+  }
 });
 
 router.get("/shifts/:id/summary", async (req, res): Promise<void> => {

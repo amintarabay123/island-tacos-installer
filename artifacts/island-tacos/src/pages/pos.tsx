@@ -2183,6 +2183,8 @@ function CloseShiftModal({ shift, onClose }: { shift: Shift; onClose: (didClose:
   const [closed, setClosed] = useState(false);
   const [closeError, setCloseError] = useState<string | null>(null);
   const [printingZ, setPrintingZ] = useState(false);
+  const [closedLines, setClosedLines] = useState<Parameters<typeof printReceiptLines>[0] | null>(null);
+  const [waStatus, setWaStatus] = useState<{ state: string; message: string } | null>(null);
 
   useEffect(() => {
     if (shift.id === 0) return;
@@ -2193,16 +2195,25 @@ function CloseShiftModal({ shift, onClose }: { shift: Shift; onClose: (didClose:
   const handleClose = async () => {
     setClosing(true);
     setCloseError(null);
+    let lines: Parameters<typeof printReceiptLines>[0] | null = null;
+    if (summary) {
+      try {
+        lines = buildZReportLines({ ...shift, closedAt: new Date().toISOString() }, summary, closingFloat ? parseFloat(closingFloat) : null, false);
+      } catch { lines = null; }
+    }
     try {
       const r = await fetch(`/api/shifts/${shift.id}/close`, {
         method: "PATCH", credentials: "include",
         headers: { "Content-Type": "application/json", ...authHeaders() },
-        body: JSON.stringify({ closingFloat: closingFloat ? parseFloat(closingFloat) : undefined }),
+        body: JSON.stringify({ closingFloat: closingFloat ? parseFloat(closingFloat) : undefined, ...(lines ? { closingReportLines: lines } : {}) }),
       });
       if (!r.ok) {
         const d = await r.json().catch(() => ({})) as { error?: string };
         throw new Error(d.error ?? `Close failed (${r.status})`);
       }
+      const ok = await r.json().catch(() => null) as { whatsapp?: { state?: string; message?: string } } | null;
+      if (ok?.whatsapp && typeof ok.whatsapp.state === "string") setWaStatus({ state: ok.whatsapp.state, message: ok.whatsapp.message ?? "" });
+      if (lines) setClosedLines(lines);
       setClosed(true);
     } catch (e) {
       setCloseError(e instanceof Error ? e.message : "Could not close shift — try again");
@@ -2214,7 +2225,7 @@ function CloseShiftModal({ shift, onClose }: { shift: Shift; onClose: (didClose:
   const printZReport = async () => {
     if (!summary) return;
     setPrintingZ(true);
-    await printReceiptLines(buildZReportLines(shift, summary, closingFloat ? parseFloat(closingFloat) : null, false));
+    await printReceiptLines(closed && closedLines ? closedLines : buildZReportLines(shift, summary, closingFloat ? parseFloat(closingFloat) : null, false));
     setPrintingZ(false);
   };
 
@@ -2262,6 +2273,13 @@ function CloseShiftModal({ shift, onClose }: { shift: Shift; onClose: (didClose:
             <p style={{ color:IL.mu, textAlign:"center", padding:"32px 0" }}>Loading summary…</p>
           )}
         </div>
+        {closed && waStatus && (
+          <div data-testid="status-shift-whatsapp" style={{ margin:"0 16px 12px", padding:"10px 12px", borderRadius:12, fontSize:12, lineHeight:1.45, background: waStatus.state === "failed" ? "rgba(255,159,10,0.10)" : "rgba(124,106,247,0.10)", border: `1px solid ${waStatus.state === "failed" ? "rgba(255,159,10,0.3)" : "rgba(124,106,247,0.3)"}`, color:IL.tm }}>
+            <div style={{ fontSize:10, fontWeight:800, letterSpacing:".08em", textTransform:"uppercase", color:IL.mu, marginBottom:3 }}>WhatsApp summary · {waStatus.state === "accepted" ? "accepted by Meta (not confirmed delivered)" : waStatus.state.replace(/_/g, " ")}</div>
+            {waStatus.message && <div>{waStatus.message}</div>}
+            <div style={{ color:IL.mu, marginTop:3 }}>The shift is closed either way. This message does not affect the close.</div>
+          </div>
+        )}
         <div style={{ padding:16, borderTop:`1px solid ${IL.bord}`, display:"flex", gap:8 }}>
           <button onClick={printZReport} disabled={printingZ || !summary}
             style={{ flex:1, height:44, borderRadius:12, background:"rgba(255,255,255,0.07)", border:`1px solid ${IL.bord}`, color:IL.tm, fontSize:13, fontWeight:600, cursor:"pointer", fontFamily:"inherit", opacity:(printingZ||!summary)?0.5:1 }}>

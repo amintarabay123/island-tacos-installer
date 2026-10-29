@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { setPageMeta } from "@/lib/page-meta";
 import { authHeaders } from "@/lib/auth";
 import { adminRoutes } from "@/lib/admin-path";
+import ShiftWhatsAppSettings from "@/components/shift-whatsapp-settings";
 import { useToast } from "@/hooks/use-toast";
 import { ArrowLeft, Save, Store, Users, Plus, Pencil, Trash2, Shield, User, Check, X, CreditCard, RefreshCw } from "lucide-react";
 
@@ -632,6 +633,8 @@ export default function AdminSettings() {
             )}
           </div>
         </section>
+
+        <ShiftWhatsAppSettings />
 
         <p style={{ fontSize: 11, color: TMUTED, textAlign: "center" }}>
           Store info appears in the website footer and customer display. PINs are encrypted and cannot be viewed after saving.

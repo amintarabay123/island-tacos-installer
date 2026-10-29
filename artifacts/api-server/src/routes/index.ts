@@ -14,6 +14,7 @@ import reportsRouter from "./reports";
 import printRouter, { bridgeScriptContent } from "./print";
 import customersRouter from "./customers";
 import usualOrdersRouter from "./usual-orders";
+import shiftWhatsAppRouter from "./shift-whatsapp";
 import uploadRouter from "./upload";
 import displayRouter from "./display";
 import posEventsRouter from "./pos-events";
@@ -32,6 +33,7 @@ const router: IRouter = Router();
 // Auth routes (public)
 router.use(authRouter);
 router.use(usualOrdersRouter);
+router.use(shiftWhatsAppRouter);
 
 // Public download — bridge script (no auth required)
 router.get("/print/bridge.js", (_req, res): void => {

@@ -21,6 +21,52 @@ tags:
     description: Per-store identity / brand / contact settings (one row per tenant)
 
 paths:
+  /shift-whatsapp:
+    get:
+      operationId: getShiftWhatsApp
+      summary: Admin-only local closing report delivery settings and recent jobs
+      responses:
+        "200":
+          description: Local settings and delivery status
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftWhatsAppState"
+    patch:
+      operationId: updateShiftWhatsApp
+      summary: Admin-only configure local closing report delivery
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftWhatsAppConfig"
+      responses:
+        "200":
+          description: Saved configuration
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ShiftWhatsAppConfig"
+  /shift-whatsapp/{shiftId}/retry:
+    post:
+      operationId: retryShiftWhatsApp
+      summary: Admin-only retry with explicit duplicate-risk acknowledgement
+      parameters:
+        - in: path
+          name: shiftId
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ShiftWhatsAppRetry"
+      responses:
+        "200":
+          description: Queued for retry
   /account/usuals:
     get:
       operationId: getMyUsuals
@@ -589,6 +635,49 @@ paths:
 
 components:
   schemas:
+    ShiftWhatsAppRetry:
+      type: object
+      required: [confirmPossibleDuplicate]
+      properties:
+        confirmPossibleDuplicate:
+          type: boolean
+    ShiftWhatsAppConfig:
+      type: object
+      required: [enabled, recipient, language]
+      properties:
+        enabled:
+          type: boolean
+        recipient:
+          type: string
+        language:
+          type: string
+          enum: [en, en_US]
+    ShiftWhatsAppJob:
+      type: object
+      required: [shiftId, state, attempts, message, updatedAt]
+      properties:
+        shiftId:
+          type: integer
+        state:
+          type: string
+        attempts:
+          type: integer
+        message:
+          type: string
+        updatedAt:
+          type: string
+    ShiftWhatsAppState:
+      type: object
+      required: [local, config, jobs]
+      properties:
+        local:
+          type: boolean
+        config:
+          $ref: "#/components/schemas/ShiftWhatsAppConfig"
+        jobs:
+          type: array
+          items:
+            $ref: "#/components/schemas/ShiftWhatsAppJob"
     UsualModifier:
       type: object
       required: [modifierId, optionId, name, price]

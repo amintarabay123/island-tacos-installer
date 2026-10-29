@@ -8,6 +8,53 @@
 import * as zod from "zod";
 
 /**
+ * @summary Admin-only local closing report delivery settings and recent jobs
+ */
+export const GetShiftWhatsAppResponse = zod.object({
+  local: zod.boolean(),
+  config: zod.object({
+    enabled: zod.boolean(),
+    recipient: zod.string(),
+    language: zod.enum(["en", "en_US"]),
+  }),
+  jobs: zod.array(
+    zod.object({
+      shiftId: zod.number(),
+      state: zod.string(),
+      attempts: zod.number(),
+      message: zod.string(),
+      updatedAt: zod.string(),
+    }),
+  ),
+});
+
+/**
+ * @summary Admin-only configure local closing report delivery
+ */
+export const UpdateShiftWhatsAppBody = zod.object({
+  enabled: zod.boolean(),
+  recipient: zod.string(),
+  language: zod.enum(["en", "en_US"]),
+});
+
+export const UpdateShiftWhatsAppResponse = zod.object({
+  enabled: zod.boolean(),
+  recipient: zod.string(),
+  language: zod.enum(["en", "en_US"]),
+});
+
+/**
+ * @summary Admin-only retry with explicit duplicate-risk acknowledgement
+ */
+export const RetryShiftWhatsAppParams = zod.object({
+  shiftId: zod.coerce.number(),
+});
+
+export const RetryShiftWhatsAppBody = zod.object({
+  confirmPossibleDuplicate: zod.boolean(),
+});
+
+/**
  * @summary Automatically learned repeat items for the authenticated customer's verified email
  */
 export const GetMyUsualsResponseItem = zod.object({
