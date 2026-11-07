@@ -1,3 +1,4 @@
+- [Shop hours](shop-hours.md) — Island Tacos operates from 11 AM to 7 PM.
 - [WhatsApp closing report](whatsapp-closing-report.md) — same printed Z-out, independent delivery; ambiguous sends require review rather than duplicate-risk retries.
 - [Automatic usual orders](automatic-usual-orders.md) — learn repeat orders and exact modifiers automatically; no manual saving required.
 - [KDS card split rules](kds-card-split-rules.md) — split on any mix of alreadyMade lines; never gate on order.status (POS resume creates a new `confirmed` order).
