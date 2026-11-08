@@ -17,9 +17,11 @@ echo.
 powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "& ([scriptblock]::Create((Invoke-WebRequest '%CLOUD%/api/download/UPDATE.ps1' -UseBasicParsing).Content))"
 
-if %ERRORLEVEL% neq 0 (
+set UPDATE_EXIT=%ERRORLEVEL%
+if %UPDATE_EXIT% neq 0 (
     echo.
     echo [ERROR] Update did not complete successfully.
     echo Run as Administrator and check your internet connection.
 )
 pause
+exit /b %UPDATE_EXIT%

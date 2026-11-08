@@ -216,6 +216,7 @@ router.get("/download/INSTALL.ps1",          serveFile("INSTALL.ps1",           
 router.get("/download/install.sh",           serveFile("install.sh",                           "install.sh",           "text/plain; charset=utf-8"));
 router.get("/download/UPDATE.bat",           serveFile("UPDATE.bat",                           "UPDATE.bat",           "text/plain; charset=utf-8"));
 router.get("/download/UPDATE.ps1",           serveFile("UPDATE.ps1",                           "UPDATE.ps1",           "text/plain; charset=utf-8"));
+router.get("/download/update-task.ps1",      serveFile("local-install/update-task.ps1",        "update-task.ps1",      "text/plain; charset=utf-8"));
 router.get("/download/ecosystem.config.cjs", serveFile("local-install/ecosystem.config.cjs",   "ecosystem.config.cjs", "text/plain; charset=utf-8"));
 router.get("/download/monitor.mjs",          serveFile("local-install/monitor.mjs",             "monitor.mjs",          "text/plain; charset=utf-8"));
 router.get("/download/menu-import.sql",      serveFile("local-install/menu-import.sql",         "menu-import.sql",      "text/plain; charset=utf-8"));
@@ -526,39 +527,6 @@ router.get("/download/server.mjs", (req: Request, res: Response): void => {
   res.setHeader("Content-Type", "application/javascript");
   res.setHeader("Content-Disposition", 'attachment; filename="server.mjs"');
   res.send(fs.readFileSync(serverPath, "utf-8"));
-});
-
-// ── Run UPDATE.ps1 on the shop mini PC ────────────────────────────────────────
-// POST /api/admin/run-update  (admin auth, Windows only)
-//
-// Responds 202 BEFORE spawning the script because UPDATE.ps1 calls
-// `pm2 restart` which kills this very process before it finishes.
-// Spawn detached + unref so the child outlives the parent process.
-router.post("/admin/run-update", requireAdminAuth, (req: Request, res: Response): void => {
-  if (process.platform !== "win32") {
-    res.status(501).json({ ok: false, error: "Software update is only available on the shop mini PC (Windows)." });
-    return;
-  }
-
-  const scriptPath = path.join(PROJECT_ROOT, "UPDATE.ps1");
-  if (!fs.existsSync(scriptPath)) {
-    res.status(404).json({ ok: false, error: "UPDATE.ps1 not found in the install directory. Re-run REINSTALL.ps1 to restore it." });
-    return;
-  }
-
-  // Flush response BEFORE the spawn — pm2 restart will kill this process.
-  res.status(202).json({ ok: true, message: "Update script started. Server will restart momentarily." });
-
-  // 300 ms grace period so Express can flush the response headers/body.
-  setTimeout(() => {
-    const child = spawn(
-      "powershell.exe",
-      ["-ExecutionPolicy", "Bypass", "-NonInteractive", "-File", scriptPath],
-      { cwd: PROJECT_ROOT, detached: true, stdio: "ignore", windowsHide: true },
-    );
-    child.unref();
-    logger.info({ scriptPath }, "[update] UPDATE.ps1 launched detached");
-  }, 300);
 });
 
 export default router;

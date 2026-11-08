@@ -7,11 +7,25 @@
 $ErrorActionPreference = "Stop"
 $CLOUD = "https://orders.islandtacosbvi.com"
 $Root  = "C:\IslandTacos"
+# unattended-update-v1: shared by the manual BAT and the scheduled remote task.
+$Unattended = $env:ISLAND_TACOS_UNATTENDED_UPDATE -eq "1"
+$lock = $null
+$exitCode = 0
 
 function Write-Step { param($msg) Write-Host "" ; Write-Host ">>> $msg" -ForegroundColor Cyan }
 function Write-OK   { param($msg) Write-Host "    [OK]  $msg" -ForegroundColor Green }
 function Write-Warn { param($msg) Write-Host "    [!!]  $msg" -ForegroundColor Yellow }
-function Write-Fail { param($msg) Write-Host "" ; Write-Host "[FAILED] $msg" -ForegroundColor Red; Read-Host "Press Enter to exit"; exit 1 }
+function Write-Fail { param($msg) throw $msg }
+
+try {
+if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
+    throw "Administrator privileges are required. No services have been stopped."
+}
+foreach ($tool in @("node", "npm", "pm2", "tar")) { Get-Command $tool -ErrorAction Stop | Out-Null }
+if (-not (Test-Path "$Root\.env")) { throw "Installation not found. No services have been stopped." }
+# Prevent overlapping manual and remote updates. A crashed process releases this handle.
+$lock = [IO.File]::Open("$Root\local-install\update.lock", "OpenOrCreate", "ReadWrite", "None")
+Set-Location $Root
 
 Write-Host ""
 Write-Host "============================================" -ForegroundColor Yellow
@@ -21,8 +35,12 @@ Write-Host ""
 
 # Step 1: Stop PM2 processes first so index.mjs is not locked
 Write-Step "Stopping server..."
-try { pm2 delete island-tacos         2>$null | Out-Null } catch {}
 try { pm2 delete island-tacos-monitor 2>$null | Out-Null } catch {}
+try { pm2 delete island-tacos         2>$null | Out-Null } catch {}
+$remaining = (& pm2 jlist | Out-String) | ConvertFrom-Json
+if ($LASTEXITCODE -ne 0 -or ($remaining | Where-Object { $_.name -in @("island-tacos", "island-tacos-monitor") })) {
+    throw "Could not confirm POS and monitor stopped. Update aborted."
+}
 Start-Sleep 1
 Write-OK "Server stopped."
 
@@ -63,7 +81,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw ($npmOut -join "`n") }
     Write-OK "pdfkit installed."
 } catch {
-    Write-Warn "pdfkit install skipped: $_ (server may fail to start if pdfkit is missing)"
+    throw "Required pdfkit installation failed."
 } finally {
     if ($removedPkg -and (Test-Path $distPkg)) {
         Remove-Item $distPkg -Force -ErrorAction SilentlyContinue
@@ -93,8 +111,7 @@ try {
     Remove-Item $tar -Force -ErrorAction SilentlyContinue
     Write-OK "Frontend extracted."
 } catch {
-    Write-Warn "Frontend update skipped: $_"
-    Write-Warn "Server binary was still updated. Existing frontend will be used."
+    throw "Frontend update failed. Local inspection is required; the old frontend may already have been replaced."
 }
 
 # Step 5: Ensure firewall rules exist for iPhone and Tailscale
@@ -149,7 +166,7 @@ try {
     if ($code -ne 0) { throw "node migrate.mjs exited $code`n$result" }
     Write-OK "Database schema is up to date."
 } catch {
-    Write-Warn "Schema update skipped: $_ (non-fatal — server may still work)"
+    throw "Schema migration failed. Check the local log before restarting or retrying."
 }
 
 # Step 6b: Download updated server.mjs (local proxy server)
@@ -159,7 +176,7 @@ try {
         -OutFile "$Root\artifacts\island-tacos\server.mjs" -UseBasicParsing -ErrorAction Stop
     Write-OK "server.mjs updated."
 } catch {
-    Write-Warn "server.mjs update skipped: $_ (non-fatal — existing file will be used)"
+    throw "Proxy script download failed."
 }
 
 # Step 6c: Download monitor agent (watchdog daemon that auto-repairs services)
@@ -169,11 +186,11 @@ try {
         -OutFile "$Root\local-install\monitor.mjs" -UseBasicParsing -ErrorAction Stop
     Write-OK "monitor.mjs updated."
 } catch {
-    Write-Warn "monitor.mjs update skipped: $_ (non-fatal — existing file will be used if present)"
+    throw "Monitor script download failed."
 }
 
 # Step 7: Self-update — write fresh copies of UPDATE.bat and UPDATE.ps1 to disk.
-# Safe because this script runs from %TEMP%, not from C:\IslandTacos.
+# The BAT runs downloaded content in memory; the remote task uses its own downloaded copy.
 # After this step, future runs of UPDATE.bat always get current scripts.
 Write-Step "Refreshing update scripts on disk..."
 try {
@@ -181,14 +198,19 @@ try {
     Invoke-WebRequest "$CLOUD/api/download/UPDATE.ps1" -OutFile "$Root\UPDATE.ps1" -UseBasicParsing -ErrorAction Stop
     Write-OK "UPDATE.bat and UPDATE.ps1 refreshed."
 } catch {
-    Write-Warn "Could not refresh update scripts: $_ (non-fatal)"
+    throw "Updater refresh failed."
 }
+
+Write-Step "Downloading remote update task helper..."
+Invoke-WebRequest "$CLOUD/api/download/update-task.ps1" -OutFile "$Root\local-install\update-task.ps1" -UseBasicParsing -TimeoutSec 60 -ErrorAction Stop
 
 # Step 7: Start server
 Write-Step "Starting server..."
 Set-Location $Root
 pm2 start "local-install\ecosystem.config.cjs"
+if ($LASTEXITCODE -ne 0) { throw "PM2 failed to start the POS." }
 pm2 save
+if ($LASTEXITCODE -ne 0) { throw "PM2 failed to save its process list." }
 Write-OK "Server started and saved."
 
 # Step 8: Health check
@@ -211,9 +233,16 @@ if ($online) {
     Write-Host "   Kitchen: http://localhost:3001/admin/kitchen" -ForegroundColor White
     Write-Host "   Admin:   http://localhost:3001/admin" -ForegroundColor White
 } else {
-    Write-Host "   Files updated but health check failed." -ForegroundColor Red
-    Write-Host "   Run: pm2 logs island-tacos --lines 30" -ForegroundColor Yellow
+    throw "Files updated but the post-restart health check failed."
 }
 Write-Host "============================================" -ForegroundColor Yellow
 Write-Host ""
-Read-Host "Press Enter to close"
+} catch {
+    $exitCode = 1
+    Write-Host "[FAILED] $_" -ForegroundColor Red
+    Write-Host "No automatic rollback was attempted. Inspect the PC before retrying." -ForegroundColor Yellow
+} finally {
+    if ($lock) { $lock.Dispose() }
+}
+if (-not $Unattended) { Read-Host "Press Enter to close" }
+exit $exitCode

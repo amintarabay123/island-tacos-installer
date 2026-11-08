@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { Link } from "wouter";
 import { setPageMeta } from "@/lib/page-meta";
 import { authHeaders } from "@/lib/auth";
@@ -116,7 +116,38 @@ export default function AdminSystem() {
 
   // Update flow: idle → confirm → updating (reconnecting) → done
   const [updateState, setUpdateState] = useState<"idle" | "confirm" | "updating" | "done">("idle");
-  const [reconnectSecs, setReconnectSecs] = useState(0);
+  const [updateMessage, setUpdateMessage] = useState("");
+  const expectedUpdate = useRef<string | null>(null);
+  const lastUpdate = useRef<string | null>(null);
+  const beforeLaunch = useRef<string | null>(null);
+
+  useEffect(() => {
+    let stopped = false;
+    const check = async () => {
+      try {
+        const r = await fetch(`${API}/api/admin/update-status`, { headers: authHeaders(), cache: "no-store", signal: AbortSignal.timeout(5000) });
+        if (!r.ok) return;
+        const { job } = await r.json();
+        if (stopped || !job) return;
+        // Never let an older successful job satisfy a new or uncertain launch.
+        if (expectedUpdate.current === "awaiting") return;
+        if (expectedUpdate.current === "unknown") {
+          if (job.id === beforeLaunch.current) return;
+          expectedUpdate.current = job.id;
+        }
+        if (expectedUpdate.current && job.id !== expectedUpdate.current) return;
+        lastUpdate.current = job.id;
+        setUpdateMessage(job.message ?? "Waiting for the updater.");
+        if (["queued", "running"].includes(job.state)) setUpdateState("updating");
+        else if (["succeeded", "failed"].includes(job.state)) setUpdateState(s => s === "updating" ? "idle" : s);
+      } catch {
+        if (!stopped) setUpdateMessage("Cannot confirm update status while the PC is unreachable. Do not launch another update.");
+      }
+    };
+    void check();
+    const timer = setInterval(check, 5000);
+    return () => { stopped = true; clearInterval(timer); };
+  }, []);
 
   const fetchHealth = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -141,37 +172,26 @@ export default function AdminSystem() {
 
   const handleRunUpdate = async () => {
     setUpdateState("updating");
-    setReconnectSecs(0);
+    beforeLaunch.current = lastUpdate.current;
+    expectedUpdate.current = "awaiting";
     try {
       const res = await fetch(`${API}/api/admin/run-update`, {
         method: "POST",
-        headers: authHeaders(),
+        headers: { ...authHeaders(), "Content-Type": "application/json" },
+        body: JSON.stringify({ confirm: true }),
       });
-      const body = await res.json() as { ok: boolean; error?: string };
+      const body = await res.json() as { ok: boolean; error?: string; id?: string };
+      expectedUpdate.current = body.id ?? null;
       if (!res.ok || !body.ok) {
+        setUpdateMessage(body.error ?? "Update launch failed.");
         toast({ title: body.error ?? "Update failed", variant: "destructive" });
         setUpdateState("idle");
         return;
       }
-      // Server will restart — poll until it comes back
-      let elapsed = 0;
-      const poll = setInterval(async () => {
-        elapsed += 2;
-        setReconnectSecs(elapsed);
-        try {
-          const r = await fetch(`${API}/api/healthz`, { cache: "no-store" });
-          if (r.ok) {
-            clearInterval(poll);
-            setUpdateState("done");
-            setTimeout(() => window.location.reload(), 1500);
-          }
-        } catch {
-          // still offline, keep polling
-        }
-      }, 2000);
+      setUpdateMessage("Windows accepted the update request. Waiting for the updater’s result.");
     } catch {
-      toast({ title: "Could not reach the server", variant: "destructive" });
-      setUpdateState("idle");
+      expectedUpdate.current = "unknown";
+      setUpdateMessage("Launch outcome unknown. Check status before retrying; the PC may be restarting.");
     }
   };
 
@@ -225,13 +245,13 @@ export default function AdminSystem() {
 
       {/* Header */}
       <header style={{ position: "sticky", top: 0, zIndex: 50, background: HDR, borderBottom: `1px solid ${BORD}`, backdropFilter: "blur(12px)" }}>
-        <div style={{ maxWidth: 900, margin: "0 auto", padding: "0 16px", height: 56, display: "flex", alignItems: "center", gap: 10 }}>
+        <div style={{ maxWidth: 900, margin: "0 auto", padding: "10px 16px", minHeight: 56, display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
           <Link href={adminRoutes.dashboard}>
             <button style={{ display: "flex", alignItems: "center", justifyContent: "center", width: 34, height: 34, borderRadius: 8, background: "rgba(255,255,255,0.06)", border: "none", cursor: "pointer", color: TM }}>
               <ArrowLeft style={{ width: 16, height: 16 }} />
             </button>
           </Link>
-          <div style={{ display: "flex", alignItems: "center", gap: 7, flex: 1 }}>
+          <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 7, flex: "1 1 180px", minWidth: 0 }}>
             <Activity style={{ width: 15, height: 15, color: MU }} />
             <h1 style={{ fontWeight: 700, fontSize: 15, margin: 0, color: TP }}>System Monitor</h1>
             {fullData && (
@@ -264,7 +284,7 @@ export default function AdminSystem() {
           )}
           {updateState === "confirm" && (
             <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
-              <span style={{ fontSize: 12, color: YLW, fontWeight: 600 }}>Run UPDATE.ps1?</span>
+              <span style={{ fontSize: 12, color: YLW, fontWeight: 600 }}>Install latest? POS will stop.</span>
               <button
                 onClick={handleRunUpdate}
                 style={{ padding: "4px 10px", borderRadius: 7, background: PUR, border: "none", color: "#fff", cursor: "pointer", fontSize: 12, fontWeight: 700 }}
@@ -279,7 +299,7 @@ export default function AdminSystem() {
             <div style={{ display: "flex", alignItems: "center", gap: 7, padding: "5px 12px", borderRadius: 8, background: "rgba(255,214,10,0.08)", border: `1px solid rgba(255,214,10,0.25)` }}>
               <RefreshCw style={{ width: 12, height: 12, color: YLW, animation: "spin 1s linear infinite" }} />
               <span style={{ fontSize: 12, color: YLW, fontWeight: 600 }}>
-                {reconnectSecs === 0 ? "Starting…" : `Reconnecting… ${reconnectSecs}s`}
+                Waiting for verified result…
               </span>
             </div>
           )}
@@ -293,6 +313,11 @@ export default function AdminSystem() {
       </header>
 
       <div style={{ maxWidth: 900, margin: "0 auto", padding: "28px 16px", display: "flex", flexDirection: "column", gap: 24 }}>
+        <section style={{ ...GLOW, padding: 16, minWidth: 0, overflowWrap: "anywhere" }} aria-live="polite">
+          <strong>Software update</strong>
+          <p style={{ color: TM, fontSize: 13, marginTop: 8 }}>{updateMessage || "Uses the same latest production updater as UPDATE.bat. Update only outside service hours. One-time Windows task setup is required."}</p>
+          <p style={{ color: MU, fontSize: 12, marginTop: 8 }}>Keep the POS Windows account signed in. A reachable server alone does not confirm an update succeeded. Refresh this page after a confirmed success to load the updated screen.</p>
+        </section>
 
         {/* Not available banner */}
         {unavailable && (

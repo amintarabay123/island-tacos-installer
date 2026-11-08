@@ -21,6 +21,32 @@ tags:
     description: Per-store identity / brand / contact settings (one row per tenant)
 
 paths:
+  /admin/update-status:
+    get:
+      operationId: getLocalUpdateStatus
+      responses:
+        "200":
+          description: Local updater status; admin only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalUpdateStatus"
+  /admin/run-update:
+    post:
+      operationId: startLocalUpdate
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/LocalUpdateConfirmation"
+      responses:
+        "202":
+          description: Task launch accepted, not update completion
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LocalUpdateLaunch"
   /shift-whatsapp:
     get:
       operationId: getShiftWhatsApp
@@ -635,6 +661,35 @@ paths:
 
 components:
   schemas:
+    LocalUpdateConfirmation:
+      type: object
+      required: [confirm]
+      properties:
+        confirm: { type: boolean }
+    LocalUpdateLaunch:
+      type: object
+      required: [ok, id]
+      properties:
+        ok: { type: boolean }
+        id: { type: string }
+    LocalUpdateStatus:
+      type: object
+      required: [local, job]
+      properties:
+        local: { type: boolean }
+        job:
+          anyOf:
+            - $ref: "#/components/schemas/LocalUpdateJob"
+            - type: "null"
+    LocalUpdateJob:
+      type: object
+      required: [id, state, message]
+      properties:
+        id: { type: string }
+        state: { type: string, enum: [queued, running, succeeded, failed] }
+        message: { type: string }
+        updatedAt: { type: string }
+        createdAt: { type: string }
     ShiftWhatsAppRetry:
       type: object
       required: [confirmPossibleDuplicate]

@@ -40,6 +40,8 @@ testem.log
 /typings
 
 # System Files
+/local-install/update-state/
+/local-install/update.lock
 .DS_Store
 Thumbs.db
 

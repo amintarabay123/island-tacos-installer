@@ -7,6 +7,24 @@
  */
 import * as zod from "zod";
 
+export const GetLocalUpdateStatusResponse = zod.object({
+  local: zod.boolean(),
+  job: zod.union([
+    zod.object({
+      id: zod.string(),
+      state: zod.enum(["queued", "running", "succeeded", "failed"]),
+      message: zod.string(),
+      updatedAt: zod.string().optional(),
+      createdAt: zod.string().optional(),
+    }),
+    zod.null(),
+  ]),
+});
+
+export const StartLocalUpdateBody = zod.object({
+  confirm: zod.boolean(),
+});
+
 /**
  * @summary Admin-only local closing report delivery settings and recent jobs
  */

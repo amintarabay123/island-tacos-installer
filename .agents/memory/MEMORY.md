@@ -1,3 +1,4 @@
+- [Remote update lifetime](remote-update-lifetime.md) — updater must outlive POS shutdown; terminal results, not health responses, establish success.
 - [Shop hours](shop-hours.md) — Island Tacos operates from 11 AM to 7 PM.
 - [WhatsApp closing report](whatsapp-closing-report.md) — same printed Z-out, independent delivery; ambiguous sends require review rather than duplicate-risk retries.
 - [Automatic usual orders](automatic-usual-orders.md) — learn repeat orders and exact modifiers automatically; no manual saving required.

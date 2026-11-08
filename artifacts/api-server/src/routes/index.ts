@@ -27,11 +27,13 @@ import downloadsRouter from "./downloads";
 import financialsRouter from "./financials";
 import whatsappRouter from "./whatsapp";
 import systemRouter from "./system";
+import localUpdateRouter from "./local-update";
 
 const router: IRouter = Router();
 
 // Auth routes (public)
 router.use(authRouter);
+router.use(localUpdateRouter);
 router.use(usualOrdersRouter);
 router.use(shiftWhatsAppRouter);
 

@@ -5,6 +5,38 @@
  * Island Tacos Online Ordering API
  * OpenAPI spec version: 0.1.0
  */
+export interface LocalUpdateConfirmation {
+  confirm: boolean;
+}
+
+export interface LocalUpdateLaunch {
+  ok: boolean;
+  id: string;
+}
+
+export type LocalUpdateJobState =
+  (typeof LocalUpdateJobState)[keyof typeof LocalUpdateJobState];
+
+export const LocalUpdateJobState = {
+  queued: "queued",
+  running: "running",
+  succeeded: "succeeded",
+  failed: "failed",
+} as const;
+
+export interface LocalUpdateJob {
+  id: string;
+  state: LocalUpdateJobState;
+  message: string;
+  updatedAt?: string;
+  createdAt?: string;
+}
+
+export interface LocalUpdateStatus {
+  local: boolean;
+  job: LocalUpdateJob | null;
+}
+
 export interface ShiftWhatsAppRetry {
   confirmPossibleDuplicate: boolean;
 }

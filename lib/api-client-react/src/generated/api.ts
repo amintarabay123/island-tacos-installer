@@ -29,6 +29,9 @@ import type {
   InitiatePaymentBody,
   ListMenuItemsParams,
   ListOrdersParams,
+  LocalUpdateConfirmation,
+  LocalUpdateLaunch,
+  LocalUpdateStatus,
   MarkOrderItemsMadeBody,
   MenuCategory,
   MenuItem,
@@ -54,6 +57,154 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+export const getGetLocalUpdateStatusUrl = () => {
+  return `/api/admin/update-status`;
+};
+
+export const getLocalUpdateStatus = async (
+  options?: RequestInit,
+): Promise<LocalUpdateStatus> => {
+  return customFetch<LocalUpdateStatus>(getGetLocalUpdateStatusUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetLocalUpdateStatusQueryKey = () => {
+  return [`/api/admin/update-status`] as const;
+};
+
+export const getGetLocalUpdateStatusQueryOptions = <
+  TData = Awaited<ReturnType<typeof getLocalUpdateStatus>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getLocalUpdateStatus>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetLocalUpdateStatusQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getLocalUpdateStatus>>
+  > = ({ signal }) => getLocalUpdateStatus({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getLocalUpdateStatus>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetLocalUpdateStatusQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getLocalUpdateStatus>>
+>;
+export type GetLocalUpdateStatusQueryError = ErrorType<unknown>;
+
+export function useGetLocalUpdateStatus<
+  TData = Awaited<ReturnType<typeof getLocalUpdateStatus>>,
+  TError = ErrorType<unknown>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getLocalUpdateStatus>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetLocalUpdateStatusQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+export const getStartLocalUpdateUrl = () => {
+  return `/api/admin/run-update`;
+};
+
+export const startLocalUpdate = async (
+  localUpdateConfirmation: LocalUpdateConfirmation,
+  options?: RequestInit,
+): Promise<LocalUpdateLaunch> => {
+  return customFetch<LocalUpdateLaunch>(getStartLocalUpdateUrl(), {
+    ...options,
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...options?.headers },
+    body: JSON.stringify(localUpdateConfirmation),
+  });
+};
+
+export const getStartLocalUpdateMutationOptions = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startLocalUpdate>>,
+    TError,
+    { data: BodyType<LocalUpdateConfirmation> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof startLocalUpdate>>,
+  TError,
+  { data: BodyType<LocalUpdateConfirmation> },
+  TContext
+> => {
+  const mutationKey = ["startLocalUpdate"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof startLocalUpdate>>,
+    { data: BodyType<LocalUpdateConfirmation> }
+  > = (props) => {
+    const { data } = props ?? {};
+
+    return startLocalUpdate(data, requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type StartLocalUpdateMutationResult = NonNullable<
+  Awaited<ReturnType<typeof startLocalUpdate>>
+>;
+export type StartLocalUpdateMutationBody = BodyType<LocalUpdateConfirmation>;
+export type StartLocalUpdateMutationError = ErrorType<unknown>;
+
+export const useStartLocalUpdate = <
+  TError = ErrorType<unknown>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof startLocalUpdate>>,
+    TError,
+    { data: BodyType<LocalUpdateConfirmation> },
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof startLocalUpdate>>,
+  TError,
+  { data: BodyType<LocalUpdateConfirmation> },
+  TContext
+> => {
+  return useMutation(getStartLocalUpdateMutationOptions(options));
+};
 
 /**
  * @summary Admin-only local closing report delivery settings and recent jobs
