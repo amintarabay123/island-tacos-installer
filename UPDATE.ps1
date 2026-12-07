@@ -71,21 +71,48 @@ Write-Step "Installing server dependencies..."
 $distDir = "$Root\artifacts\api-server\dist"
 $distPkg = "$distDir\package.json"
 $removedPkg = $false
+# Returns $true when Node can actually load pdfkit from dist/ (the same lookup
+# the server uses at runtime).
+function Test-PdfkitLoads {
+    $probe = "require(require.resolve('pdfkit', { paths: [process.argv[1]] }))"
+    & cmd /c "node -e `"$probe`" `"$distDir`" >nul 2>&1"
+    return ($LASTEXITCODE -eq 0)
+}
+$npmExit = 1
+$npmOut = ""
 try {
     if (-not (Test-Path $distPkg)) {
-        '{"name":"island-tacos-server","version":"1.0.0","private":true}' |
-            Set-Content $distPkg -Encoding UTF8
+        # No BOM: Windows PowerShell's "-Encoding UTF8" writes one.
+        [IO.File]::WriteAllText($distPkg, '{"name":"island-tacos-server","version":"1.0.0","private":true}')
         $removedPkg = $true
     }
-    $npmOut = npm install pdfkit --prefix $distDir --no-save 2>&1
-    if ($LASTEXITCODE -ne 0) { throw ($npmOut -join "`n") }
-    Write-OK "pdfkit installed."
-} catch {
-    throw "Required pdfkit installation failed."
+    # Run npm through cmd so its stderr (warnings, "new npm version" notices)
+    # is merged as plain text. Redirecting a native command's stderr in
+    # PowerShell with ErrorActionPreference=Stop turns any warning into a
+    # terminating error even when npm itself succeeds.
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
+    try {
+        $npmOut = (& cmd /c "npm install pdfkit@0.19 --prefix `"$distDir`" --no-save --no-audit --no-fund --no-update-notifier --loglevel=error 2>&1") -join "`n"
+        $npmExit = $LASTEXITCODE
+    } finally {
+        $ErrorActionPreference = $prevEap
+    }
 } finally {
     if ($removedPkg -and (Test-Path $distPkg)) {
         Remove-Item $distPkg -Force -ErrorAction SilentlyContinue
     }
+}
+if (Test-PdfkitLoads) {
+    if ($npmExit -eq 0) {
+        Write-OK "pdfkit installed."
+    } else {
+        Write-Warn "npm could not refresh pdfkit, but the existing copy loads correctly. Continuing."
+        if ($npmOut) { Write-Host $npmOut }
+    }
+} else {
+    if ($npmOut) { Write-Host $npmOut -ForegroundColor Red }
+    throw "Required pdfkit installation failed (npm exit code $npmExit) and no working copy is present."
 }
 
 # Step 4: Download updated frontend bundle
@@ -155,10 +182,15 @@ try {
 
     $env:DATABASE_URL = $dbUrl
     Push-Location "$Root\artifacts\api-server"
+    # Same stderr trap as npm above: a Node warning on stderr must not abort a
+    # migration that actually succeeded, so judge only by the exit code.
+    $prevEap = $ErrorActionPreference
+    $ErrorActionPreference = "Continue"
     try {
-        $result = & node migrate.mjs $schemaTmp 2>&1
+        $result = (& node migrate.mjs $schemaTmp 2>&1 | ForEach-Object { "$_" }) -join "`n"
         $code   = $LASTEXITCODE
     } finally {
+        $ErrorActionPreference = $prevEap
         Pop-Location
     }
     Remove-Item $schemaTmp -Force -ErrorAction SilentlyContinue

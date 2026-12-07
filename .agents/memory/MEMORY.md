@@ -32,3 +32,4 @@
 - [Z-out payment categories](z-out-payment-categories.md) — user wants Online payments alongside Cash, Card, and ATH Mobile.
 - [POS start date](pos-start-date.md) — likely March 27, 2026, based on the user's review of local reports; not a confirmed launch date.
 - [Report preview navigation](report-preview-navigation.md) — installed iPhone admin needs in-app Back controls on both Print and Download PDF paths.
+- [PowerShell native stderr trap](powershell-native-stderr.md) — never `2>&1` npm/node under EAP=Stop in UPDATE.ps1; warnings become fatal after POS is already stopped.
