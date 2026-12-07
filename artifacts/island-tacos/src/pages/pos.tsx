@@ -770,8 +770,6 @@ function ReceiptModal({ order, tendered, onClose }: { order: Order; tendered?: n
 
 // ─── Hold Modal ───────────────────────────────────────────────────────────────
 
-interface CustomerSuggestion { id: number; name: string; phone: string | null; email: string | null; }
-
 function HoldModal({ initialName, initialPhone, initialNote, onHold, onClose }: {
   initialName: string; initialPhone: string; initialNote: string;
   onHold: (name: string, phone: string, note: string) => void;
@@ -780,33 +778,22 @@ function HoldModal({ initialName, initialPhone, initialNote, onHold, onClose }: 
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState(initialPhone);
   const [note, setNote] = useState(initialNote);
-  const [suggestions, setSuggestions] = useState<CustomerSuggestion[]>([]);
-  const [showSuggestions, setShowSuggestions] = useState(false);
   const nameInputRef = useRef<HTMLInputElement>(null);
-  const API = import.meta.env.BASE_URL.replace(/\/$/, "");
+  const phoneInputRef = useRef<HTMLInputElement>(null);
+  const noteInputRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     const t = setTimeout(() => nameInputRef.current?.focus(), 50);
     return () => clearTimeout(t);
   }, []);
 
-  useEffect(() => {
-    if (name.trim().length < 2) { setSuggestions([]); return; }
-    const t = setTimeout(async () => {
-      try {
-        const r = await fetch(`${API}/api/customers?q=${encodeURIComponent(name.trim())}&limit=6`, { headers: authHeaders() });
-        if (r.ok) { const d = await r.json(); setSuggestions(d); setShowSuggestions(true); }
-      } catch {}
-    }, 250);
-    return () => clearTimeout(t);
-  }, [name, API]);
-
-  const fillCustomer = (c: CustomerSuggestion) => {
-    setName(c.name);
-    setPhone(c.phone ?? "");
-    setSuggestions([]);
-    setShowSuggestions(false);
-  };
+  // Enter / the keyboard's "Next" key moves to the following field.
+  const focusNext = (next: React.RefObject<HTMLInputElement | HTMLTextAreaElement | null>) =>
+    (e: React.KeyboardEvent<HTMLInputElement>) => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      next.current?.focus();
+    };
 
   const ilInput: React.CSSProperties = { width:"100%", background:"rgba(255,255,255,0.06)", border:`1px solid ${IL.bord}`, borderRadius:14, padding:"10px 16px", color:IL.tp, fontSize:14, outline:"none", fontFamily:"inherit" };
   return (
@@ -817,32 +804,26 @@ function HoldModal({ initialName, initialPhone, initialNote, onHold, onClose }: 
           <p style={{ color:IL.mu, fontSize:13, marginTop:4 }}>Save this order to resume and charge later.</p>
         </div>
         <div style={{ padding:20, display:"flex", flexDirection:"column", gap:14 }}>
-          <div style={{ position:"relative" }}>
+          <div>
             <label style={{ color:IL.mu, fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.06em", display:"block", marginBottom:6 }}>Customer Name</label>
             <input ref={nameInputRef} value={name}
-              onChange={e => { setName(e.target.value); setShowSuggestions(true); }}
-              onBlur={() => setTimeout(() => setShowSuggestions(false), 150)}
-              onFocus={() => suggestions.length > 0 && setShowSuggestions(true)}
+              onChange={e => setName(e.target.value)}
+              onKeyDown={focusNext(phoneInputRef)}
+              enterKeyHint="next" autoComplete="off" autoCorrect="off" autoCapitalize="words" spellCheck={false}
+              name="hold-customer-name"
               placeholder="e.g. Maria" style={{ ...ilInput }} />
-            {showSuggestions && suggestions.length > 0 && (
-              <div style={{ position:"absolute", left:0, right:0, top:"100%", marginTop:4, background:IL.hdr, border:`1px solid ${IL.bord}`, borderRadius:14, boxShadow:"0 12px 40px rgba(0,0,0,0.5)", zIndex:10, overflow:"hidden" }}>
-                {suggestions.map(c => (
-                  <button key={c.id} onMouseDown={() => fillCustomer(c)}
-                    style={{ width:"100%", textAlign:"left", padding:"12px 16px", borderBottom:`1px solid ${IL.bord}`, background:"none", cursor:"pointer", fontFamily:"inherit" }}>
-                    <p style={{ color:IL.tp, fontSize:13, fontWeight:600 }}>{c.name}</p>
-                    {(c.phone || c.email) && <p style={{ color:IL.mu, fontSize:11, marginTop:2 }}>{c.phone ?? c.email}</p>}
-                  </button>
-                ))}
-              </div>
-            )}
           </div>
           <div>
             <label style={{ color:IL.mu, fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.06em", display:"block", marginBottom:6 }}>Phone (optional)</label>
-            <input value={phone} onChange={e => setPhone(e.target.value)} placeholder="e.g. 284-555-0100" type="tel" style={{ ...ilInput }} />
+            <input ref={phoneInputRef} value={phone} onChange={e => setPhone(e.target.value)}
+              onKeyDown={focusNext(noteInputRef)}
+              enterKeyHint="next" autoComplete="off" name="hold-customer-phone"
+              placeholder="e.g. 284-555-0100" type="tel" inputMode="tel" style={{ ...ilInput }} />
           </div>
           <div>
             <label style={{ color:IL.mu, fontSize:11, fontWeight:700, textTransform:"uppercase", letterSpacing:"0.06em", display:"block", marginBottom:6 }}>Comment (optional)</label>
-            <textarea value={note} onChange={e => setNote(e.target.value)}
+            <textarea ref={noteInputRef} value={note} onChange={e => setNote(e.target.value)}
+              autoComplete="off"
               placeholder="Special instructions, table number…"
               style={{ ...ilInput, resize:"none", height:80 }} />
           </div>
