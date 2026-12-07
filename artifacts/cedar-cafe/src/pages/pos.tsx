@@ -1275,9 +1275,9 @@ function TicketsDrawer({ onResume, onClose, onPaymentComplete }: {
                   })}
                 </div>
                 {o.notes && <p style={{ color:"rgba(255,255,255,0.65)", fontSize:11, fontStyle:"italic", marginBottom:8 }}>"{o.notes}"</p>}
-                {o.paymentStatus === "paid" && o.source === "pos" && (
+                {o.paymentStatus === "paid" && (
                   <div className="mb-2 flex items-center gap-2 rounded-lg px-3 py-2" style={{ background:"rgba(61,143,106,0.22)", border:"1px solid rgba(61,143,106,0.45)" }}>
-                    <span style={{ color:"#6ee7a0", fontSize:13, fontWeight:700 }}>✓ Pre-paid</span>
+                    <span style={{ color:"#6ee7a0", fontSize:13, fontWeight:700 }}>{o.source === "pos" ? "✓ Pre-paid" : (o.paymentMethod === "card" || o.paymentMethod === "athmovil") ? "✓ Pre-paid online" : "✓ Paid"}</span>
                     <span style={{ color:"#6ee7a0", fontSize:13 }}>{PAY_LABEL[o.paymentMethod] ?? o.paymentMethod}</span>
                     <span style={{ color:"rgba(110,231,160,0.7)", fontSize:11, marginLeft:"auto" }}>awaiting pickup</span>
                   </div>
