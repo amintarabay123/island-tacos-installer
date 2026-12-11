@@ -41,33 +41,53 @@ id = "6QtvND-2Msj8jUq8Kz61s"
 uri = "file://island-tacos-order-qr.png"
 type = "image"
 title = "Island Tacos — Online Order QR Code (orders.islandtacosbvi.com)"
+logical_id = "0086a139-40bb-40ea-b5c7-777d1b44695f"
 
 [[outputs]]
 id = "S-UC-Pt0KV27IdbwgoHSp"
 uri = "file://island-tacos-installer.tar.gz"
 type = "unspecified"
 title = "Island Tacos — Installer Package"
+logical_id = "c2d35390-a37d-4a82-87f9-5ed57cf25abd"
 
 [[outputs]]
 id = "4ew81lxvR2XSTvQ59PgbX"
 uri = "file://island-tacos-export.zip"
 type = "unspecified"
 title = "Island Tacos — Full Project Export (556 MB)"
+logical_id = "561eac1f-b142-45ae-9769-9ce1764eb86d"
 
 [[outputs]]
 id = "vRS65f6u8E-25nq9YWoJz"
 uri = "file://exports/island-tacos-order-qr.png"
 type = "image"
 title = "Island Tacos — Online Ordering QR Code"
+logical_id = "2c75989e-4d17-45f5-b7a4-a35af0a1cfda"
 
 [[outputs]]
 id = "lEA3exmHpu0j4dV-PI7xd"
 uri = "file://sample-receipt.pdf"
 type = "pdf"
 title = "Island Tacos — 80mm Receipt (trimmed)"
+logical_id = "897a7b5d-a7ee-49a9-b1ca-9fa4fe7f3647"
 
 [[outputs]]
 id = "8K2u8tqSvFi30U8ms2nPe"
 uri = "file://attached_assets/island-tacos-ptp-facebook-post.png"
 type = "image"
 title = "Island Tacos × PlaceToPay — Facebook Post"
+logical_id = "ebab8065-849e-4748-b0b9-a830e93e9d20"
+
+[[outputs]]
+id = "nd-QHLe_vk2o9FanXkZ1G"
+uri = "file://docs/dot-rules.md"
+type = "text"
+title = "Island Tacos rules for your dot"
+description = "Paste-ready rules covering business hours, permissions, how the cloud and shop PC fit together, updates, database, code, payments and monitoring."
+logical_id = "276bd936-ccc8-4776-bf80-64099a5d6bc0"
+content_hash = "sha256:50c79a2c6753d3f2d2c185ed0020ae047eac6023028ee1a552347754d27c99a1"
+size = 9084
+mtime_ms = 1796958960078
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:50b4aee7-3513-4eb1-9678-a72ab5d24e28/276bd936-ccc8-4776-bf80-64099a5d6bc0/0559576a-0d4e-4786-b5b5-63292d1eb53c"
+storage_version_token = "1796958963196938"
+content_type = "text/markdown"
