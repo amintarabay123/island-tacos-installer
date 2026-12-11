@@ -41,7 +41,7 @@ jobs:
       - name: Ensure Android SDK platform 33 is installed
         run: |
           if [[ ! -f "${ANDROID_HOME:?Android SDK directory is not set}/platforms/android-33/android.jar" ]]; then
-            sdkmanager --sdk_root="$ANDROID_HOME" "platforms;android-33"
+            "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --sdk_root="$ANDROID_HOME" "platforms;android-33"
           fi
 
       - name: Build debug APK
