@@ -3,7 +3,7 @@ import { cashTransactionsTable as cash, db, ordersTable as orders, pool, refunds
 import { logger } from "./logger";
 import { getApprovedOnlineCodes } from "./report-payment-evidence";
 import { getShiftPaymentTotals } from "./shift-payment-totals";
-import { ACTIVE_ORDER_LIMIT, ACTIVE_ORDER_STATES, bviDay, shopReportingKey, shopReportSchema, type ShopReport } from "./shop-reporting-policy";
+import { ACTIVE_ORDER_LIMIT, ACTIVE_ORDER_STATES, bviDay, shopReportingSenderConfig, shopReportSchema, type ShopReport } from "./shop-reporting-policy";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const sum = (rows: { amount: string }[]) => round(rows.reduce((total, row) => total + Number(row.amount), 0));
@@ -75,14 +75,13 @@ async function readShopReport(): Promise<ShopReport> {
 }
 
 export function startShopReporting() {
-  const key = shopReportingKey();
-  if (!key || !process.env.SYNC_TARGET_URL || process.env.SHOP_REPORTING_RECEIVER === "1") return;
-  let endpoint: URL;
-  try {
-    const base = new URL(process.env.SYNC_TARGET_URL);
-    if (base.protocol !== "https:" || base.username || base.password) return;
-    endpoint = new URL("/api/shop-reporting/snapshot", base);
-  } catch { return; }
+  if (process.env.SHOP_REPORTING_SENDER === "1" && process.env.SHOP_REPORTING_RECEIVER === "1") {
+    logger.warn("Shop reporting disabled: only one reporting role may be enabled");
+    return;
+  }
+  const sender = shopReportingSenderConfig();
+  if (!sender) return;
+  const { key, endpoint } = sender;
   let failures = 0;
   async function publish() {
     try {

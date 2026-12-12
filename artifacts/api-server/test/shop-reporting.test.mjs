@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bviDay, isCurrentBviDay, shopReportingReceiverEnabled, shopReportSchema } from "../src/lib/shop-reporting-policy.ts";
+import { bviDay, isCurrentBviDay, shopReportingReceiverEnabled, shopReportingSenderConfig, shopReportSchema } from "../src/lib/shop-reporting-policy.ts";
 import { getShiftPaymentTotals } from "../src/lib/shift-payment-totals.ts";
 
 const online = { source: "online", paymentStatus: "paid", paymentMethod: "card", confirmationCode: "TEST", total: "15.00" };
@@ -40,4 +40,22 @@ test("receiver requires explicit opt-in and a valid key, even with a shared sync
   assert.equal(shopReportingReceiverEnabled({ ...env, SHOP_REPORTING_RECEIVER: "1", SHOP_REPORTING_KEY: "short" }), false);
   assert.equal(shopReportingReceiverEnabled({ ...env, SHOP_REPORTING_RECEIVER: "1" }), true);
   assert.equal(shopReportingReceiverEnabled({ ...env, SHOP_REPORTING_RECEIVER: "1", SYNC_TARGET_URL: undefined }), true);
+});
+
+test("a shared key and sync URL cannot start the reporting sender without opt-in", () => {
+  const common = { SHOP_REPORTING_KEY: "X".repeat(43), SYNC_TARGET_URL: "https://example.invalid" };
+  assert.equal(shopReportingSenderConfig(common), undefined);
+  assert.equal(shopReportingSenderConfig({ ...common, SHOP_REPORTING_SENDER: "0" }), undefined);
+  assert.equal(shopReportingSenderConfig({ ...common, SHOP_REPORTING_RECEIVER: "1" }), undefined);
+  assert.equal(shopReportingSenderConfig({ ...common, SHOP_REPORTING_SENDER: "1", SHOP_REPORTING_KEY: undefined }), undefined);
+  assert.equal(shopReportingSenderConfig({ ...common, SHOP_REPORTING_SENDER: "1", SYNC_TARGET_URL: "http://example.invalid" }), undefined);
+  assert.equal(shopReportingSenderConfig({ ...common, SHOP_REPORTING_SENDER: "1" })?.endpoint.href,
+    "https://example.invalid/api/shop-reporting/snapshot");
+});
+
+test("setting both role flags disables sending and receiving", () => {
+  const env = { SHOP_REPORTING_KEY: "X".repeat(43), SYNC_TARGET_URL: "https://example.invalid",
+    SHOP_REPORTING_SENDER: "1", SHOP_REPORTING_RECEIVER: "1" };
+  assert.equal(shopReportingSenderConfig(env), undefined);
+  assert.equal(shopReportingReceiverEnabled(env), false);
 });

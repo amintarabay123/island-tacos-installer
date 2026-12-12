@@ -52,5 +52,19 @@ export function shopReportingKey(env: NodeJS.ProcessEnv = process.env): string |
 
 export function shopReportingReceiverEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
   // SYNC_TARGET_URL is shared in some deployments; it does not identify a role.
-  return env.SHOP_REPORTING_RECEIVER === "1" && shopReportingKey(env) !== undefined;
+  return env.SHOP_REPORTING_RECEIVER === "1" && env.SHOP_REPORTING_SENDER !== "1"
+    && shopReportingKey(env) !== undefined;
+}
+
+export function shopReportingSenderConfig(env: NodeJS.ProcessEnv = process.env): { key: string; endpoint: URL } | undefined {
+  // Reporting is off by default, even when credentials and the legacy
+  // sync URL are shared with a development workspace.
+  if (env.SHOP_REPORTING_SENDER !== "1" || env.SHOP_REPORTING_RECEIVER === "1") return;
+  const key = shopReportingKey(env);
+  if (!key || !env.SYNC_TARGET_URL) return;
+  try {
+    const base = new URL(env.SYNC_TARGET_URL);
+    if (base.protocol !== "https:" || base.username || base.password) return;
+    return { key, endpoint: new URL("/api/shop-reporting/snapshot", base) };
+  } catch { return; }
 }
