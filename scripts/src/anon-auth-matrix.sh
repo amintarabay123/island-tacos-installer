@@ -122,6 +122,10 @@ check POST   /api/system/repair/api-process              401\|403
 check POST   /api/sync/push                              401\|403
 check POST   /api/sync/pull                              401\|403
 check POST   /api/loyverse/sync                          401\|403
+check GET    /api/admin/shop-reporting                  401\|403
+check GET    /api/AdMiN/shop-reporting/                 401\|403
+check PUT    /api/shop-reporting/snapshot               401
+check PUT    /api/SHOP-REPORTING/SNAPSHOT/              401
 check GET    /api/reports/sales                          401\|403
 # Real /api/admin/* route — verifies the admin prefix guard itself, not just
 # the uploaded-images bypass.

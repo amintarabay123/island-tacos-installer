@@ -11,6 +11,7 @@ import {
   type UpdateOrderStatusBodyStatus,
   type Order,
 } from "@workspace/api-client-react";
+import { ShopReportingPanel, useShopReporting } from "@/components/shop-reporting-panel";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -529,11 +530,17 @@ export default function Admin() {
     };
   }, [preset, customRange]);
 
+  const shopReporting = useShopReporting();
+  const [showCloudOnly, setShowCloudOnly] = useState(false);
+  // Reporting is optional. A slow or failed first request must not hide the
+  // original dashboard or block website order management.
+  const showExisting = shopReporting.data?.enabled !== true || showCloudOnly;
+
   const statsQueryKey  = getGetAdminStatsQueryKey(dateParams);
   const ordersQueryKey = getGetRecentOrdersQueryKey({ limit: 50, ...dateParams });
 
-  const { data: stats } = useGetAdminStats(dateParams, { query: { queryKey: statsQueryKey, refetchInterval: 5_000 } });
-  const { data: orders, isLoading } = useGetRecentOrders({ limit: 50, ...dateParams }, { query: { queryKey: ordersQueryKey, refetchInterval: 5_000 } });
+  const { data: stats } = useGetAdminStats(dateParams, { query: { queryKey: statsQueryKey, refetchInterval: 5_000, enabled: showExisting } });
+  const { data: orders, isLoading } = useGetRecentOrders({ limit: 50, ...dateParams }, { query: { queryKey: ordersQueryKey, refetchInterval: 5_000, enabled: showExisting } });
 
   useEffect(() => {
     const refresh = () => {
@@ -813,6 +820,31 @@ export default function Admin() {
         {/* Scrollable content */}
         <main className="flex-1 overflow-y-auto" style={{ padding: "0 28px 32px" }}>
 
+          {shopReporting.data?.enabled && (
+            <div
+              role="group"
+              aria-label="Dashboard data source"
+              className="sticky top-0 z-10 mb-3 grid grid-cols-2 gap-2 border-b py-2 sm:flex"
+              style={{ background: BG, borderColor: BORD }}
+            >
+              <Button type="button" className="h-auto min-h-[44px] flex-col gap-0 whitespace-normal px-2 py-1" variant={showCloudOnly ? "outline" : "default"} aria-pressed={!showCloudOnly} onClick={() => setShowCloudOnly(false)}>
+                <span>Shop live</span>
+                <span className="text-[11px] opacity-80">Read-only</span>
+              </Button>
+              <Button type="button" className="h-auto min-h-[44px] flex-col gap-0 whitespace-normal px-2 py-1" variant={showCloudOnly ? "default" : "outline"} aria-pressed={showCloudOnly} onClick={() => setShowCloudOnly(true)}>
+                <span>Cloud records only</span>
+                <span className="text-[11px] opacity-80">Manage website orders</span>
+              </Button>
+            </div>
+          )}
+          {shopReporting.data?.enabled && showCloudOnly && (
+            <p className="mb-3 text-sm text-amber-300">These cloud records do not include the shop's walk-in orders or till totals.</p>
+          )}
+          {!shopReporting.data && <p className="mb-4 text-sm">{shopReporting.isError ? "Shop live is unavailable. The existing dashboard and order controls are still available below." : "Showing the existing dashboard while Shop live connects."}</p>}
+          {shopReporting.data?.enabled && !showCloudOnly && (
+            <ShopReportingPanel data={shopReporting.data} connectionError={shopReporting.isError} />
+          )}
+          {showExisting && <>
           {/* Date range picker */}
           <div className="flex flex-wrap items-center gap-2 mb-6">
             {(["today","yesterday","last7","custom"] as DatePreset[]).map((p) => {
@@ -1228,6 +1260,7 @@ export default function Admin() {
               </div>
             </section>
           )}
+          </>}
         </main>
       </div>
     </div>

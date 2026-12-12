@@ -290,3 +290,12 @@ CREATE TABLE IF NOT EXISTS payment_events (
   created_at  TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
 SELECT setval(pg_get_serial_sequence('payment_events','id'), COALESCE(MAX(id),0)+1, false) FROM payment_events;
+
+-- Shop reporting is a read-only mirror; no operational tables are replaced.
+CREATE SEQUENCE IF NOT EXISTS shop_reporting_revision;
+CREATE TABLE IF NOT EXISTS shop_reporting_snapshot (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  revision bigint NOT NULL CHECK (revision > 0),
+  snapshot jsonb NOT NULL,
+  received_at timestamptz NOT NULL
+);
