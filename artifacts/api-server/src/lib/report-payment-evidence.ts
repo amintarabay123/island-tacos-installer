@@ -12,14 +12,14 @@ type ReportOrder = {
  * Imported events can have no local orderId; confirmationCode is the stable key.
  * No date filter: an order and its payment event may fall on different dates.
  */
-export async function getApprovedOnlineCodes(orders: ReportOrder[]): Promise<Set<string>> {
+export async function getApprovedOnlineCodes(orders: ReportOrder[], reader: Pick<typeof db, "select"> = db): Promise<Set<string>> {
   const candidates = orders.filter(o => o.paymentStatus === "paid" && o.paymentMethod === "card");
   const approved = new Set<string>();
   for (let offset = 0; offset < candidates.length; offset += 500) {
     const batch = candidates.slice(offset, offset + 500);
     const byId = new Map(batch.map(o => [o.id, o.confirmationCode]));
     const codes = new Set(batch.map(o => o.confirmationCode));
-    const events = await db.select({
+    const events = await reader.select({
       orderId: paymentEventsTable.orderId,
       orderRef: paymentEventsTable.orderRef,
       sigValid: paymentEventsTable.sigValid,

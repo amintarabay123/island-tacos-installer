@@ -1,0 +1,46 @@
+import { z } from "zod";
+
+export const ACTIVE_ORDER_LIMIT = 50;
+export const ACTIVE_ORDER_STATES = ["pending", "confirmed", "preparing", "ready"] as const;
+const money = z.number().finite();
+const counts = z.number().int().nonnegative();
+const byMethod = z.strictObject({ cash: money, card: money, athmovil: money, online: money, split: money, complimentary: money });
+
+export const shopReportSchema = z.strictObject({
+  revision: z.string().regex(/^[1-9][0-9]{0,17}$/),
+  businessDay: z.iso.date(),
+  grossSales: money,
+  netSales: money,
+  refunds: money,
+  paidOrders: counts,
+  orderCount: counts,
+  byMethod,
+  activeOrders: z.array(z.strictObject({
+    ticket: z.number().int().positive(),
+    source: z.enum(["online", "pos", "phone", "other"]),
+    status: z.enum(ACTIVE_ORDER_STATES),
+    openedAt: z.iso.datetime(),
+    total: money,
+  })).max(ACTIVE_ORDER_LIMIT),
+  moreActiveOrders: z.boolean(),
+  shift: z.strictObject({
+    state: z.enum(["open", "closed"]),
+    openedAt: z.iso.datetime(),
+    expectedCash: money,
+    closingCash: money.nullable(),
+    grossSales: money,
+    netSales: money,
+  }).nullable(),
+});
+
+export type ShopReport = z.infer<typeof shopReportSchema>;
+
+export function bviDay(at: Date) {
+  const day = new Date(at.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
+  const start = new Date(day + "T04:00:00.000Z");
+  return { day, start, end: new Date(start.getTime() + 86_400_000) };
+}
+
+export function isCurrentBviDay(day: string, now: Date) {
+  return bviDay(now).day === day;
+}

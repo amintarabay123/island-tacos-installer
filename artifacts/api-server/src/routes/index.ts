@@ -5,6 +5,7 @@ import menuRouter from "./menu";
 import ordersRouter from "./orders";
 import paymentsRouter from "./payments";
 import adminRouter from "./admin";
+import shopReportingRouter from "./shop-reporting";
 import insightsRouter from "./insights";
 import loyverseRouter from "./loyverse";
 import authRouter, { requireStaffAuth, requireAdminAuth } from "./auth";
@@ -173,6 +174,7 @@ router.use(/^\/(admin|loyverse|reports|employees|financials)/i, (req: Request, r
   requireAdminAuth(req, res, next);
 });
 
+router.use(shopReportingRouter);
 router.use(adminRouter);
 router.use(insightsRouter);
 router.use(loyverseRouter);

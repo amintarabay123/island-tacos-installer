@@ -1,3 +1,4 @@
+import { startShopReporting } from "./lib/shop-reporting";
 import app from "./app";
 import { logger } from "./lib/logger";
 import { registerAthMovilWebhook } from "./lib/athmovil-webhook-register";
@@ -57,6 +58,16 @@ async function runMigrations() {
         updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
       )
     `);
+    await client.query(`
+-- Shop reporting is a read-only mirror; no operational tables are replaced.
+CREATE SEQUENCE IF NOT EXISTS shop_reporting_revision;
+CREATE TABLE IF NOT EXISTS shop_reporting_snapshot (
+  singleton boolean PRIMARY KEY DEFAULT true CHECK (singleton),
+  revision bigint NOT NULL CHECK (revision > 0),
+  snapshot jsonb NOT NULL,
+  received_at timestamptz NOT NULL
+);
+    `);
   } finally {
     client.release();
   }
@@ -71,7 +82,7 @@ app.listen(port, (err) => {
   logger.info({ port }, "Server listening");
 
   // Ensure all tables exist (create any new ones added since last deploy)
-  runMigrations().catch(e => logger.error({ err: e }, "Migration error"));
+  runMigrations().then(startShopReporting).catch(e => logger.error({ err: e }, "Migration error"));
 
   // Warm all menu images on startup — loads disk cache first (no network),
   // then fetches any missing images from Loyverse CDN in the background.
