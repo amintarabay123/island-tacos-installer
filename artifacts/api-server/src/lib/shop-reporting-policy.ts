@@ -44,3 +44,13 @@ export function bviDay(at: Date) {
 export function isCurrentBviDay(day: string, now: Date) {
   return bviDay(now).day === day;
 }
+
+export function shopReportingKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
+  const key = env.SHOP_REPORTING_KEY;
+  return key && /^[A-Za-z0-9_-]{43,128}$/.test(key) ? key : undefined;
+}
+
+export function shopReportingReceiverEnabled(env: NodeJS.ProcessEnv = process.env): boolean {
+  // SYNC_TARGET_URL is shared in some deployments; it does not identify a role.
+  return env.SHOP_REPORTING_RECEIVER === "1" && shopReportingKey(env) !== undefined;
+}

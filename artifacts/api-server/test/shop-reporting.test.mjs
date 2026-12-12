@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { bviDay, isCurrentBviDay, shopReportSchema } from "../src/lib/shop-reporting-policy.ts";
+import { bviDay, isCurrentBviDay, shopReportingReceiverEnabled, shopReportSchema } from "../src/lib/shop-reporting-policy.ts";
 import { getShiftPaymentTotals } from "../src/lib/shift-payment-totals.ts";
 
 const online = { source: "online", paymentStatus: "paid", paymentMethod: "card", confirmationCode: "TEST", total: "15.00" };
@@ -30,4 +30,14 @@ test("snapshot accepts a bounded projection but rejects accidental private field
   assert.equal(shopReportSchema.safeParse({ ...snapshot, activeOrders: [{ ...active, customerPhone: "TEST" }] }).success, false);
   assert.equal(shopReportSchema.safeParse({ ...snapshot, activeOrders: Array(51).fill(active) }).success, false);
   assert.equal(shopReportSchema.safeParse({ ...snapshot, revision: "0" }).success, false);
+});
+
+test("receiver requires explicit opt-in and a valid key, even with a shared sync target", () => {
+  const env = { SHOP_REPORTING_KEY: "X".repeat(43), SYNC_TARGET_URL: "https://example.invalid" };
+  assert.equal(shopReportingReceiverEnabled(env), false);
+  assert.equal(shopReportingReceiverEnabled({ ...env, SHOP_REPORTING_RECEIVER: "0" }), false);
+  assert.equal(shopReportingReceiverEnabled({ ...env, SHOP_REPORTING_RECEIVER: "1", SHOP_REPORTING_KEY: undefined }), false);
+  assert.equal(shopReportingReceiverEnabled({ ...env, SHOP_REPORTING_RECEIVER: "1", SHOP_REPORTING_KEY: "short" }), false);
+  assert.equal(shopReportingReceiverEnabled({ ...env, SHOP_REPORTING_RECEIVER: "1" }), true);
+  assert.equal(shopReportingReceiverEnabled({ ...env, SHOP_REPORTING_RECEIVER: "1", SYNC_TARGET_URL: undefined }), true);
 });

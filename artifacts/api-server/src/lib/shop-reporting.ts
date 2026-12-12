@@ -3,7 +3,7 @@ import { cashTransactionsTable as cash, db, ordersTable as orders, pool, refunds
 import { logger } from "./logger";
 import { getApprovedOnlineCodes } from "./report-payment-evidence";
 import { getShiftPaymentTotals } from "./shift-payment-totals";
-import { ACTIVE_ORDER_LIMIT, ACTIVE_ORDER_STATES, bviDay, shopReportSchema, type ShopReport } from "./shop-reporting-policy";
+import { ACTIVE_ORDER_LIMIT, ACTIVE_ORDER_STATES, bviDay, shopReportingKey, shopReportSchema, type ShopReport } from "./shop-reporting-policy";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const sum = (rows: { amount: string }[]) => round(rows.reduce((total, row) => total + Number(row.amount), 0));
@@ -72,15 +72,6 @@ async function readShopReport(): Promise<ShopReport> {
       moreActiveOrders: active.length > ACTIVE_ORDER_LIMIT,
     });
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
-}
-
-export function shopReportingKey(env: NodeJS.ProcessEnv = process.env): string | undefined {
-  const key = env.SHOP_REPORTING_KEY;
-  return key && /^[A-Za-z0-9_-]{43,128}$/.test(key) ? key : undefined;
-}
-
-export function shopReportingReceiverEnabled(env: NodeJS.ProcessEnv = process.env) {
-  return !env.SYNC_TARGET_URL && env.SHOP_REPORTING_RECEIVER === "1";
 }
 
 export function startShopReporting() {
