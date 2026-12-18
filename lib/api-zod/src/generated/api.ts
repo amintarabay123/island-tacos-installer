@@ -7,6 +7,75 @@
  */
 import * as zod from "zod";
 
+/**
+ * @summary Public Shop live counts for the current BVI date only
+ */
+export const getWidgetSummaryResponseBusinessDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const getWidgetSummaryResponseOrdersMin = 0;
+
+export const getWidgetSummaryResponsePaidOrdersMin = 0;
+
+export const getWidgetSummaryResponseActivePendingMin = 0;
+
+export const getWidgetSummaryResponseActiveConfirmedMin = 0;
+
+export const getWidgetSummaryResponseActivePreparingMin = 0;
+
+export const getWidgetSummaryResponseActiveReadyMin = 0;
+
+export const GetWidgetSummaryResponse = zod.object({
+  businessDate: zod.string().regex(getWidgetSummaryResponseBusinessDateRegExp),
+  lastSynced: zod.coerce.date().nullable(),
+  orders: zod.number().min(getWidgetSummaryResponseOrdersMin),
+  paidOrders: zod.number().min(getWidgetSummaryResponsePaidOrdersMin),
+  active: zod.object({
+    pending: zod.number().min(getWidgetSummaryResponseActivePendingMin),
+    confirmed: zod.number().min(getWidgetSummaryResponseActiveConfirmedMin),
+    preparing: zod.number().min(getWidgetSummaryResponseActivePreparingMin),
+    ready: zod.number().min(getWidgetSummaryResponseActiveReadyMin),
+  }),
+});
+
+/**
+ * @summary Admin-only Shop live counts and current BVI net sales after refunds
+ */
+export const getAdminWidgetSummaryResponseBusinessDateRegExp = new RegExp(
+  "^\\d{4}-\\d{2}-\\d{2}$",
+);
+export const getAdminWidgetSummaryResponseOrdersMin = 0;
+
+export const getAdminWidgetSummaryResponsePaidOrdersMin = 0;
+
+export const getAdminWidgetSummaryResponseActivePendingMin = 0;
+
+export const getAdminWidgetSummaryResponseActiveConfirmedMin = 0;
+
+export const getAdminWidgetSummaryResponseActivePreparingMin = 0;
+
+export const getAdminWidgetSummaryResponseActiveReadyMin = 0;
+
+export const GetAdminWidgetSummaryResponse = zod.object({
+  businessDate: zod
+    .string()
+    .regex(getAdminWidgetSummaryResponseBusinessDateRegExp),
+  lastSynced: zod.coerce.date().nullable(),
+  orders: zod.number().min(getAdminWidgetSummaryResponseOrdersMin),
+  paidOrders: zod.number().min(getAdminWidgetSummaryResponsePaidOrdersMin),
+  netSales: zod.number().nullable(),
+  active: zod.object({
+    pending: zod.number().min(getAdminWidgetSummaryResponseActivePendingMin),
+    confirmed: zod
+      .number()
+      .min(getAdminWidgetSummaryResponseActiveConfirmedMin),
+    preparing: zod
+      .number()
+      .min(getAdminWidgetSummaryResponseActivePreparingMin),
+    ready: zod.number().min(getAdminWidgetSummaryResponseActiveReadyMin),
+  }),
+});
+
 export const GetLocalUpdateStatusResponse = zod.object({
   local: zod.boolean(),
   job: zod.union([

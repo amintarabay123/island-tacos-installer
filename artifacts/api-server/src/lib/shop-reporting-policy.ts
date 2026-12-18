@@ -23,6 +23,10 @@ export const shopReportSchema = z.strictObject({
     total: money,
   })).max(ACTIVE_ORDER_LIMIT),
   moreActiveOrders: z.boolean(),
+  // Older senders provide only the first 50 tickets.
+  dailyActiveCounts: z.strictObject({
+    pending: counts, confirmed: counts, preparing: counts, ready: counts,
+  }).optional(),
   shift: z.strictObject({
     state: z.enum(["open", "closed"]),
     openedAt: z.iso.datetime(),
@@ -35,10 +39,46 @@ export const shopReportSchema = z.strictObject({
 
 export type ShopReport = z.infer<typeof shopReportSchema>;
 
+export function countActive(orders: readonly { status: string }[]) {
+  const active = { pending: 0, confirmed: 0, preparing: 0, ready: 0 };
+  for (const { status } of orders) {
+    if (status === "pending" || status === "confirmed" || status === "preparing" || status === "ready") {
+      active[status]++;
+    }
+  }
+  return active;
+}
+
+export function widgetSummary(row: { snapshot: ShopReport; received_at: Date } | undefined, now: Date) {
+  const { day, start, end } = bviDay(now);
+  if (!row || row.snapshot.businessDay !== day) {
+    return { businessDate: day, lastSynced: null, orders: 0, paidOrders: 0, active: countActive([]) };
+  }
+  const report = row.snapshot;
+  const active = report.moreActiveOrders ? report.dailyActiveCounts : countActive(
+    report.activeOrders.filter(({ openedAt }) => {
+      const opened = new Date(openedAt);
+      return opened >= start && opened < end;
+    }),
+  );
+  if (!active) return null;
+  return {
+    businessDate: day, lastSynced: row.received_at.toISOString(),
+    orders: report.orderCount, paidOrders: report.paidOrders,
+    active: { pending: active.pending, confirmed: active.confirmed, preparing: active.preparing, ready: active.ready },
+  };
+}
+
 export function bviDay(at: Date) {
   const day = new Date(at.getTime() - 4 * 3_600_000).toISOString().slice(0, 10);
   const start = new Date(day + "T04:00:00.000Z");
   return { day, start, end: new Date(start.getTime() + 86_400_000) };
+}
+
+export function adminWidgetSummary(row: { snapshot: ShopReport; received_at: Date } | undefined, now: Date) {
+  const counts = widgetSummary(row, now);
+  if (!counts) return null;
+  return { ...counts, netSales: counts.lastSynced && row ? row.snapshot.netSales : null };
 }
 
 export function isCurrentBviDay(day: string, now: Date) {

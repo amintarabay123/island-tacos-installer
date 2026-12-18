@@ -3,7 +3,7 @@ import { cashTransactionsTable as cash, db, ordersTable as orders, pool, refunds
 import { logger } from "./logger";
 import { getApprovedOnlineCodes } from "./report-payment-evidence";
 import { getShiftPaymentTotals } from "./shift-payment-totals";
-import { ACTIVE_ORDER_LIMIT, ACTIVE_ORDER_STATES, bviDay, shopReportingSenderConfig, shopReportSchema, type ShopReport } from "./shop-reporting-policy";
+import { ACTIVE_ORDER_LIMIT, ACTIVE_ORDER_STATES, bviDay, countActive, shopReportingSenderConfig, shopReportSchema, type ShopReport } from "./shop-reporting-policy";
 
 const round = (n: number) => Math.round(n * 100) / 100;
 const sum = (rows: { amount: string }[]) => round(rows.reduce((total, row) => total + Number(row.amount), 0));
@@ -24,7 +24,7 @@ async function readShopReport(): Promise<ShopReport> {
   return db.transaction(async tx => {
     await tx.execute(sql`SET LOCAL statement_timeout = '3000ms'`);
     const dailyFilter = and(gte(orders.createdAt, start), lt(orders.createdAt, end));
-    const todayOrders = await tx.select(selection).from(orders).where(dailyFilter);
+    const todayOrders = await tx.select({ ...selection, status: orders.status }).from(orders).where(dailyFilter);
     const todayRefunds = await tx.select({ amount: refunds.amount }).from(refunds)
       .where(and(gte(refunds.createdAt, start), lt(refunds.createdAt, end)));
     const active = await tx.select({
@@ -70,6 +70,7 @@ async function readShopReport(): Promise<ShopReport> {
         source: ["online", "pos", "phone"].includes(o.source) ? o.source : "other",
       })),
       moreActiveOrders: active.length > ACTIVE_ORDER_LIMIT,
+      ...(active.length > ACTIVE_ORDER_LIMIT ? { dailyActiveCounts: countActive(todayOrders) } : {}),
     });
   }, { isolationLevel: "repeatable read", accessMode: "read only" });
 }

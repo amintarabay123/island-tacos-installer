@@ -532,6 +532,54 @@ export interface UpdateStoreSettingsBody {
   currency?: string;
 }
 
+export type GetWidgetSummary200Active = {
+  /** @minimum 0 */
+  pending: number;
+  /** @minimum 0 */
+  confirmed: number;
+  /** @minimum 0 */
+  preparing: number;
+  /** @minimum 0 */
+  ready: number;
+};
+
+export type GetWidgetSummary200 = {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  businessDate: string;
+  /** @nullable */
+  lastSynced: string | null;
+  /** @minimum 0 */
+  orders: number;
+  /** @minimum 0 */
+  paidOrders: number;
+  active: GetWidgetSummary200Active;
+};
+
+export type GetAdminWidgetSummary200Active = {
+  /** @minimum 0 */
+  pending: number;
+  /** @minimum 0 */
+  confirmed: number;
+  /** @minimum 0 */
+  preparing: number;
+  /** @minimum 0 */
+  ready: number;
+};
+
+export type GetAdminWidgetSummary200 = {
+  /** @pattern ^\d{4}-\d{2}-\d{2}$ */
+  businessDate: string;
+  /** @nullable */
+  lastSynced: string | null;
+  /** @minimum 0 */
+  orders: number;
+  /** @minimum 0 */
+  paidOrders: number;
+  /** @nullable */
+  netSales: number | null;
+  active: GetAdminWidgetSummary200Active;
+};
+
 export type ListMenuItemsParams = {
   categoryId?: number;
   available?: boolean;

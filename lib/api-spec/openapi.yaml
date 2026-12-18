@@ -21,6 +21,68 @@ tags:
     description: Per-store identity / brand / contact settings (one row per tenant)
 
 paths:
+  /widget-summary:
+    get:
+      operationId: getWidgetSummary
+      security: []
+      summary: Public Shop live counts for the current BVI date only
+      responses:
+        "200":
+          description: Zero counts and null lastSynced until today's first snapshot
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [businessDate, lastSynced, orders, paidOrders, active]
+                properties:
+                  businessDate: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+                  lastSynced: { type: [string, "null"], format: date-time }
+                  orders: { type: integer, minimum: 0 }
+                  paidOrders: { type: integer, minimum: 0 }
+                  active:
+                    type: object
+                    additionalProperties: false
+                    required: [pending, confirmed, preparing, ready]
+                    properties:
+                      pending: { type: integer, minimum: 0 }
+                      confirmed: { type: integer, minimum: 0 }
+                      preparing: { type: integer, minimum: 0 }
+                      ready: { type: integer, minimum: 0 }
+        "503":
+          description: Complete counts unavailable
+  /admin/widget-summary:
+    get:
+      operationId: getAdminWidgetSummary
+      summary: Admin-only Shop live counts and current BVI net sales after refunds
+      responses:
+        "200":
+          description: Net sales and lastSynced are null before the first sync today
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                required: [businessDate, lastSynced, orders, paidOrders, active, netSales]
+                properties:
+                  businessDate: { type: string, pattern: '^\d{4}-\d{2}-\d{2}$' }
+                  lastSynced: { type: [string, "null"], format: date-time }
+                  orders: { type: integer, minimum: 0 }
+                  paidOrders: { type: integer, minimum: 0 }
+                  netSales: { type: [number, "null"] }
+                  active:
+                    type: object
+                    additionalProperties: false
+                    required: [pending, confirmed, preparing, ready]
+                    properties:
+                      pending: { type: integer, minimum: 0 }
+                      confirmed: { type: integer, minimum: 0 }
+                      preparing: { type: integer, minimum: 0 }
+                      ready: { type: integer, minimum: 0 }
+        "403":
+          description: Admin session required
+        "503":
+          description: Complete counts unavailable
   /admin/update-status:
     get:
       operationId: getLocalUpdateStatus

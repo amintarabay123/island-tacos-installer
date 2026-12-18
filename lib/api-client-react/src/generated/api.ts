@@ -24,7 +24,9 @@ import type {
   CreateOrderBody,
   ErrorResponse,
   GetAdminStatsParams,
+  GetAdminWidgetSummary200,
   GetRecentOrdersParams,
+  GetWidgetSummary200,
   HealthStatus,
   InitiatePaymentBody,
   ListMenuItemsParams,
@@ -57,6 +59,156 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
+
+/**
+ * @summary Public Shop live counts for the current BVI date only
+ */
+export const getGetWidgetSummaryUrl = () => {
+  return `/api/widget-summary`;
+};
+
+export const getWidgetSummary = async (
+  options?: RequestInit,
+): Promise<GetWidgetSummary200> => {
+  return customFetch<GetWidgetSummary200>(getGetWidgetSummaryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetWidgetSummaryQueryKey = () => {
+  return [`/api/widget-summary`] as const;
+};
+
+export const getGetWidgetSummaryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getWidgetSummary>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getWidgetSummary>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetWidgetSummaryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getWidgetSummary>>
+  > = ({ signal }) => getWidgetSummary({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getWidgetSummary>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetWidgetSummaryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getWidgetSummary>>
+>;
+export type GetWidgetSummaryQueryError = ErrorType<void>;
+
+/**
+ * @summary Public Shop live counts for the current BVI date only
+ */
+
+export function useGetWidgetSummary<
+  TData = Awaited<ReturnType<typeof getWidgetSummary>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getWidgetSummary>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetWidgetSummaryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
+
+/**
+ * @summary Admin-only Shop live counts and current BVI net sales after refunds
+ */
+export const getGetAdminWidgetSummaryUrl = () => {
+  return `/api/admin/widget-summary`;
+};
+
+export const getAdminWidgetSummary = async (
+  options?: RequestInit,
+): Promise<GetAdminWidgetSummary200> => {
+  return customFetch<GetAdminWidgetSummary200>(getGetAdminWidgetSummaryUrl(), {
+    ...options,
+    method: "GET",
+  });
+};
+
+export const getGetAdminWidgetSummaryQueryKey = () => {
+  return [`/api/admin/widget-summary`] as const;
+};
+
+export const getGetAdminWidgetSummaryQueryOptions = <
+  TData = Awaited<ReturnType<typeof getAdminWidgetSummary>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminWidgetSummary>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}) => {
+  const { query: queryOptions, request: requestOptions } = options ?? {};
+
+  const queryKey = queryOptions?.queryKey ?? getGetAdminWidgetSummaryQueryKey();
+
+  const queryFn: QueryFunction<
+    Awaited<ReturnType<typeof getAdminWidgetSummary>>
+  > = ({ signal }) => getAdminWidgetSummary({ signal, ...requestOptions });
+
+  return { queryKey, queryFn, ...queryOptions } as UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminWidgetSummary>>,
+    TError,
+    TData
+  > & { queryKey: QueryKey };
+};
+
+export type GetAdminWidgetSummaryQueryResult = NonNullable<
+  Awaited<ReturnType<typeof getAdminWidgetSummary>>
+>;
+export type GetAdminWidgetSummaryQueryError = ErrorType<void>;
+
+/**
+ * @summary Admin-only Shop live counts and current BVI net sales after refunds
+ */
+
+export function useGetAdminWidgetSummary<
+  TData = Awaited<ReturnType<typeof getAdminWidgetSummary>>,
+  TError = ErrorType<void>,
+>(options?: {
+  query?: UseQueryOptions<
+    Awaited<ReturnType<typeof getAdminWidgetSummary>>,
+    TError,
+    TData
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+  const queryOptions = getGetAdminWidgetSummaryQueryOptions(options);
+
+  const query = useQuery(queryOptions) as UseQueryResult<TData, TError> & {
+    queryKey: QueryKey;
+  };
+
+  return { ...query, queryKey: queryOptions.queryKey };
+}
 
 export const getGetLocalUpdateStatusUrl = () => {
   return `/api/admin/update-status`;

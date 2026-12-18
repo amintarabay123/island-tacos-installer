@@ -122,6 +122,9 @@ check POST   /api/system/repair/api-process              401\|403
 check POST   /api/sync/push                              401\|403
 check POST   /api/sync/pull                              401\|403
 check POST   /api/loyverse/sync                          401\|403
+check GET    /api/widget-summary                        200
+check GET    /api/admin/widget-summary                  401\|403
+check GET    /api/AdMiN/widget-summary/                 401\|403
 check GET    /api/admin/shop-reporting                  401\|403
 check GET    /api/AdMiN/shop-reporting/                 401\|403
 check PUT    /api/shop-reporting/snapshot               401
