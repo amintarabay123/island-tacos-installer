@@ -108,6 +108,9 @@ jobs:
       - name: Apply schema (idempotent — same file the mini PC runs)
         run: PGPASSWORD=itpass psql -h localhost -U ituser -d islandtacos -f local-install/schema.sql
 
+      - name: Test Shop live and private Claude connector
+        run: node --test artifacts/api-server/test/shop-reporting.test.mjs artifacts/api-server/test/claude.test.mjs
+
       - name: Build api-server
         run: pnpm --filter @workspace/api-server run build
 

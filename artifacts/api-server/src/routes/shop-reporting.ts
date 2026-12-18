@@ -1,9 +1,8 @@
 import { timingSafeEqual } from "node:crypto";
-import { Router, type IRouter, type RequestHandler } from "express";
+import { Router, type IRouter } from "express";
 import { pool } from "@workspace/db";
 import { requireAdminAuth } from "./auth";
-import { GetAdminWidgetSummaryResponse, GetWidgetSummaryResponse } from "@workspace/api-zod";
-import { adminWidgetSummary, isCurrentBviDay, shopReportingKey, shopReportingReceiverEnabled, shopReportSchema, widgetSummary, type ShopReport } from "../lib/shop-reporting-policy";
+import { isCurrentBviDay, shopReportingKey, shopReportingReceiverEnabled, shopReportSchema, type ShopReport } from "../lib/shop-reporting-policy";
 
 const router: IRouter = Router();
 
@@ -40,33 +39,12 @@ router.put("/shop-reporting/snapshot", async (req, res) => {
   res.status(204).end();
 });
 
-async function latestSnapshot() {
+export async function latestSnapshot() {
   const { rows: [row] } = await pool.query<{ snapshot: ShopReport; received_at: Date }>(
     "SELECT snapshot, received_at FROM shop_reporting_snapshot WHERE singleton",
   );
   return row;
 }
-
-function widgetHandler(audience: "public" | "admin"): RequestHandler {
-  return async (req, res): Promise<void> => {
-    res.set("Cache-Control", "private, no-store");
-    try {
-      const row = shopReportingReceiverEnabled() ? await latestSnapshot() : undefined;
-      const summary = audience === "admin" ? adminWidgetSummary(row, new Date()) : widgetSummary(row, new Date());
-      if (summary) {
-        const schema = audience === "admin" ? GetAdminWidgetSummaryResponse : GetWidgetSummaryResponse;
-        res.json(schema.parse(summary));
-        return;
-      }
-    } catch {
-      req.log.warn("Widget summary unavailable");
-    }
-    res.status(503).json({ error: "Summary unavailable" });
-  };
-}
-
-router.get("/widget-summary", widgetHandler("public"));
-router.get("/admin/widget-summary", requireAdminAuth, widgetHandler("admin"));
 
 router.get("/admin/shop-reporting", requireAdminAuth, async (_req, res) => {
   res.set("Cache-Control", "private, no-store");

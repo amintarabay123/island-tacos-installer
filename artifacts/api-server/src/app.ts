@@ -1,3 +1,5 @@
+import { summaryConnector, revokeClaude } from "./mcp";
+import { requireAdminAuth } from "./routes/auth";
 import express, { type Express } from "express";
 import cors from "cors";
 import compression from "compression";
@@ -10,6 +12,10 @@ import path from "path";
 import { existsSync } from "fs";
 
 const app: Express = express();
+
+// Isolate OAuth and MCP from request logging, storefront CORS and PIN sessions.
+app.use(summaryConnector);
+app.post("/api/admin/claude/revoke", requireAdminAuth, revokeClaude);
 
 // Gzip all responses — biggest single win for slow connections
 app.use(compression());

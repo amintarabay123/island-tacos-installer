@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { authHeaders } from "@/lib/auth";
 
@@ -113,5 +114,34 @@ export function ShopReportingPanel({ data, connectionError }: {
           </ul>}
       </div>
     </>}
+    <ClaudeAccess />
   </section>;
+}
+
+function ClaudeAccess() {
+  const [state, setState] = useState<"idle" | "confirm" | "saving" | "done" | "error">("idle");
+  async function revoke() {
+    setState("saving");
+    try {
+      const headers = new Headers(authHeaders());
+      headers.set("X-Revoke-Claude", "confirm");
+      const response = await fetch("/api/admin/claude/revoke", { method: "POST", credentials: "include", headers });
+      setState(response.status === 204 ? "done" : "error");
+    } catch { setState("error"); }
+  }
+  return <div className={card}>
+    <h3 className="font-bold">Claude access</h3>
+    <p className="mt-1 text-sm opacity-80">Read-only access to today’s order counts, net sales and last sync time.</p>
+    <div role="status" className="mt-2 text-sm">
+      {state === "confirm" && "Disconnect all Claude connections? You’ll need to sign in again to reconnect."}
+      {state === "done" && "Access revoked. Claude can no longer read Shop live."}
+      {state === "error" && "Could not confirm revocation. Check your admin login and try again."}
+    </div>
+    <div className="mt-2 flex flex-wrap gap-3">
+      <button type="button" disabled={state === "saving"} className="rounded-lg border border-red-300/50 px-4 py-3 text-sm font-semibold text-red-200 hover:bg-red-500/10" onClick={() => state === "confirm" ? void revoke() : setState("confirm")}>
+        {state === "saving" ? "Revoking…" : state === "confirm" ? "Confirm revocation" : "Revoke Claude access"}
+      </button>
+      {state === "confirm" && <button type="button" className="px-3 text-sm" onClick={() => setState("idle")}>Cancel</button>}
+    </div>
+  </div>;
 }
