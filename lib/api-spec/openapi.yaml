@@ -21,6 +21,26 @@ tags:
     description: Per-store identity / brand / contact settings (one row per tenant)
 
 paths:
+  /admin/claude/revoke:
+    post:
+      operationId: revokeClaudeAccess
+      summary: Invalidate all summary grants and pending owner approvals
+      responses:
+        "204":
+          description: Access revoked
+        "403":
+          description: Admin access required
+  /mcp:
+    post:
+      operationId: callSummaryMcp
+      summary: Streamable HTTP MCP (OAuth, summary only)
+      responses:
+        "200":
+          description: JSON-RPC response
+        "202":
+          description: Notification accepted
+        "401":
+          description: Bearer challenge with protected resource metadata
   /admin/update-status:
     get:
       operationId: getLocalUpdateStatus

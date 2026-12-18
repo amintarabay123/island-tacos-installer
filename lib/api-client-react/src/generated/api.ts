@@ -58,6 +58,166 @@ type Awaited<O> = O extends AwaitedInput<infer T> ? T : never;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+/**
+ * @summary Invalidate all summary grants and pending owner approvals
+ */
+export const getRevokeClaudeAccessUrl = () => {
+  return `/api/admin/claude/revoke`;
+};
+
+export const revokeClaudeAccess = async (
+  options?: RequestInit,
+): Promise<void> => {
+  return customFetch<void>(getRevokeClaudeAccessUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getRevokeClaudeAccessMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revokeClaudeAccess>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof revokeClaudeAccess>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["revokeClaudeAccess"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof revokeClaudeAccess>>,
+    void
+  > = () => {
+    return revokeClaudeAccess(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type RevokeClaudeAccessMutationResult = NonNullable<
+  Awaited<ReturnType<typeof revokeClaudeAccess>>
+>;
+
+export type RevokeClaudeAccessMutationError = ErrorType<void>;
+
+/**
+ * @summary Invalidate all summary grants and pending owner approvals
+ */
+export const useRevokeClaudeAccess = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof revokeClaudeAccess>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof revokeClaudeAccess>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getRevokeClaudeAccessMutationOptions(options));
+};
+
+/**
+ * @summary Streamable HTTP MCP (OAuth, summary only)
+ */
+export const getCallSummaryMcpUrl = () => {
+  return `/api/mcp`;
+};
+
+export const callSummaryMcp = async (options?: RequestInit): Promise<void> => {
+  return customFetch<void>(getCallSummaryMcpUrl(), {
+    ...options,
+    method: "POST",
+  });
+};
+
+export const getCallSummaryMcpMutationOptions = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof callSummaryMcp>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationOptions<
+  Awaited<ReturnType<typeof callSummaryMcp>>,
+  TError,
+  void,
+  TContext
+> => {
+  const mutationKey = ["callSummaryMcp"];
+  const { mutation: mutationOptions, request: requestOptions } = options
+    ? options.mutation &&
+      "mutationKey" in options.mutation &&
+      options.mutation.mutationKey
+      ? options
+      : { ...options, mutation: { ...options.mutation, mutationKey } }
+    : { mutation: { mutationKey }, request: undefined };
+
+  const mutationFn: MutationFunction<
+    Awaited<ReturnType<typeof callSummaryMcp>>,
+    void
+  > = () => {
+    return callSummaryMcp(requestOptions);
+  };
+
+  return { mutationFn, ...mutationOptions };
+};
+
+export type CallSummaryMcpMutationResult = NonNullable<
+  Awaited<ReturnType<typeof callSummaryMcp>>
+>;
+
+export type CallSummaryMcpMutationError = ErrorType<void>;
+
+/**
+ * @summary Streamable HTTP MCP (OAuth, summary only)
+ */
+export const useCallSummaryMcp = <
+  TError = ErrorType<void>,
+  TContext = unknown,
+>(options?: {
+  mutation?: UseMutationOptions<
+    Awaited<ReturnType<typeof callSummaryMcp>>,
+    TError,
+    void,
+    TContext
+  >;
+  request?: SecondParameter<typeof customFetch>;
+}): UseMutationResult<
+  Awaited<ReturnType<typeof callSummaryMcp>>,
+  TError,
+  void,
+  TContext
+> => {
+  return useMutation(getCallSummaryMcpMutationOptions(options));
+};
+
 export const getGetLocalUpdateStatusUrl = () => {
   return `/api/admin/update-status`;
 };

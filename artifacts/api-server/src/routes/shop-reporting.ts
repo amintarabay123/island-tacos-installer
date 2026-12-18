@@ -39,15 +39,20 @@ router.put("/shop-reporting/snapshot", async (req, res) => {
   res.status(204).end();
 });
 
+export async function latestSnapshot() {
+  const { rows: [row] } = await pool.query<{ snapshot: ShopReport; received_at: Date }>(
+    "SELECT snapshot, received_at FROM shop_reporting_snapshot WHERE singleton",
+  );
+  return row;
+}
+
 router.get("/admin/shop-reporting", requireAdminAuth, async (_req, res) => {
   res.set("Cache-Control", "private, no-store");
   if (!shopReportingReceiverEnabled()) {
     res.json({ enabled: false });
     return;
   }
-  const { rows: [row] } = await pool.query<{ snapshot: ShopReport; received_at: Date }>(
-    "SELECT snapshot, received_at FROM shop_reporting_snapshot WHERE singleton",
-  );
+  const row = await latestSnapshot();
   res.json({ enabled: true, snapshot: row?.snapshot ?? null, receivedAt: row?.received_at ?? null });
 });
 
