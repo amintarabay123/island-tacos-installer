@@ -27,7 +27,7 @@ export function connector(config: Config, latest: Snapshot): IRouter {
     res.set({
       "Cache-Control": "no-store",
       Pragma: "no-cache",
-      "Referrer-Policy": "no-referrer",
+      "Referrer-Policy": "same-origin",
       "X-Content-Type-Options": "nosniff",
       "X-Frame-Options": "DENY",
       "Content-Security-Policy":
